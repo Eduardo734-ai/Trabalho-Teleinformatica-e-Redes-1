@@ -67,3 +67,16 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Arquivos gerados pelo CMake
+build/
+
+# Arquivos compilados
+*.o
+*.out
+
+# Arquivos temporarios do VS Code
+.vscode/
+
+# Arquivos temporarios do sistema
+*~
