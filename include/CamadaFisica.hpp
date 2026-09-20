@@ -9,4 +9,7 @@ std::vector<int> decodificarNRZPolar(const std::vector<double> &sinal); //sinal 
 std::vector<double> codificarManchester(const std::vector<int> &bits);
 std::vector<int> decodificarManchester(const std::vector<double> &sinal);
 
+std::vector<double> codificarBipolar(const std::vector<int> &bits);
+std::vector<int> decodificarBipolar(const std::vector<double> &sinal);
+
 #endif
