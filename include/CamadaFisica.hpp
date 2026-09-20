@@ -6,4 +6,7 @@
 std::vector<double> codificarNRZPolar(const std::vector<int> &bits); //bits -> sinal eletrico
 std::vector<int> decodificarNRZPolar(const std::vector<double> &sinal); //sinal eletrico -> bits
 
+std::vector<double> codificarManchester(const std::vector<int> &bits);
+std::vector<int> decodificarManchester(const std::vector<double> &sinal);
+
 #endif

@@ -72,6 +72,50 @@ void testarTransmissaoNRZ(const std::string& mensagem) {
     }
 }
 
+void testarTransmissaoManchester(const std::string& mensagem) {
+    std::cout << "\nTeste de transmissao Manchester" << std::endl;
+
+    // Aplicacao transmissora: texto -> bits
+    std::vector<int> bitsTransmitidos = textoParaBits(mensagem);
+
+    // Camada fisica transmissora: bits -> sinal Manchester
+    std::vector<double> sinal = codificarManchester(bitsTransmitidos);
+
+    // Camada fisica receptora: sinal Manchester -> bits
+    std::vector<int> bitsRecebidos = decodificarManchester(sinal);
+
+    // Aplicacao receptora: bits -> texto
+    std::string mensagemRecebida = bitsParaTexto(bitsRecebidos);
+
+    std::cout << "Mensagem enviada: " << mensagem << std::endl;
+
+    std::cout << "Bits transmitidos: ";
+    for (int bit : bitsTransmitidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Sinal Manchester: ";
+    for (double valor : sinal) {
+        std::cout << valor << " ";
+    }
+    std::cout << std::endl;
+
+    std::cout << "Bits recebidos: ";
+    for (int bit : bitsRecebidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Mensagem recebida: " << mensagemRecebida << std::endl;
+
+    if (mensagem == mensagemRecebida) {
+        std::cout << "Transmissao: OK" << std::endl;
+    } else {
+        std::cout << "Transmissao: ERRO" << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -105,6 +149,35 @@ int main() {
     std::cout << std::endl;
 
     testarTransmissaoNRZ("OLA");
+
+    std::vector<int> bitsManchester = {0, 1, 0, 1, 0, 0, 1, 1};
+
+    std::vector<double> sinalManchester =
+        codificarManchester(bitsManchester);
+
+    std::cout << "\nTeste Manchester" << std::endl;
+
+    std::cout << "Bits: ";
+    for (int bit : bitsManchester) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Sinal: ";
+    for (double valor : sinalManchester) {
+        std::cout << valor << " ";
+    }
+    std::cout << std::endl;
+
+    std::vector<int> bitsManchesterRecebidos = decodificarManchester(sinalManchester);
+
+    std::cout << "Bits recebidos: ";
+    for (int bit : bitsManchesterRecebidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    testarTransmissaoManchester("OLA");
 
     return 0;
 }
