@@ -9,6 +9,7 @@ include_directories(include)
 
 add_executable(simulador
     src/Simulador.cpp
+    src/Aplicacao.cpp
     src/CamadaFisica.cpp
     src/CamadaEnlace.cpp
     src/InterfaceGUI.cpp
