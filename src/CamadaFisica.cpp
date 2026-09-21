@@ -1,4 +1,5 @@
 #include "CamadaFisica.hpp"
+#include <cmath>
 
 std::vector<double> codificarNRZPolar(const std::vector<int> &bits){
     std::vector<double> sinal;
@@ -78,6 +79,52 @@ std::vector<int> decodificarBipolar(const std::vector<double> &sinal){
             bits.push_back(0);
         }else{
             bits.push_back(1);
+        }
+    }
+    return bits;
+}
+
+std::vector<double> modularASK(const std::vector<int> &bits){
+    std::vector<double> sinal;
+
+    const double amplitude = 1.0;
+    const int amostraPorBit = 20;
+    const double pi = 3.141592653589793;
+
+    for(int bit : bits){
+        for(int i=0;i<amostraPorBit;i++){
+            double t = static_cast<double>(i) / amostraPorBit;
+            if(bit == 1){
+                double valor = amplitude*sin(2.0*pi*t);
+                sinal.push_back(valor);
+            }else{
+                sinal.push_back(0.0);
+            }
+        }
+    }
+    return sinal;
+}
+
+std::vector<int> demodularASK(const std::vector<double> &sinal){
+    std::vector<int> bits;
+
+    const int amostrasPorBit = 20;
+    const double limiar = 0.5;
+
+    for(size_t i = 0;i+amostrasPorBit<=sinal.size();i+=amostrasPorBit){
+        double maiorAmplitude = 0.0;
+
+        for(int j=0;j<amostrasPorBit;j++){
+            double amplitude = std::abs(sinal[i+j]);
+
+            if(amplitude > maiorAmplitude){
+                maiorAmplitude = amplitude;
+            }
+        }
+        if(maiorAmplitude > limiar){
+            bits.push_back(1);
+        }else{
+            bits.push_back(0);
         }
     }
     return bits;

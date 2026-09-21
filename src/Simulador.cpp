@@ -160,6 +160,47 @@ void testarTransmissaoBipolar(const std::string& mensagem) {
     }
 }
 
+void testarTransmissaoASK(const std::string& mensagem) {
+    std::cout << "\nTeste de transmissao ASK" << std::endl;
+
+    // Aplicacao transmissora: texto -> bits
+    std::vector<int> bitsTransmitidos = textoParaBits(mensagem);
+
+    // Camada fisica transmissora: bits -> sinal ASK
+    std::vector<double> sinal = modularASK(bitsTransmitidos);
+
+    // Camada fisica receptora: sinal ASK -> bits
+    std::vector<int> bitsRecebidos = demodularASK(sinal);
+
+    // Aplicacao receptora: bits -> texto
+    std::string mensagemRecebida = bitsParaTexto(bitsRecebidos);
+
+    std::cout << "Mensagem enviada: " << mensagem << std::endl;
+
+    std::cout << "Bits transmitidos: ";
+    for (int bit : bitsTransmitidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Quantidade de amostras ASK: "
+              << sinal.size() << std::endl;
+
+    std::cout << "Bits recebidos: ";
+    for (int bit : bitsRecebidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Mensagem recebida: " << mensagemRecebida << std::endl;
+
+    if (mensagem == mensagemRecebida) {
+        std::cout << "Transmissao: OK" << std::endl;
+    } else {
+        std::cout << "Transmissao: ERRO" << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -252,6 +293,40 @@ int main() {
     std::cout << std::endl;
 
     testarTransmissaoBipolar("OLA");
-    
+
+    std::vector<int> bitsASK = {1, 0, 1};
+
+    std::vector<double> sinalASK = modularASK(bitsASK);
+
+    std::cout << "\nTeste ASK" << std::endl;
+
+    std::cout << "Bits: ";
+    for (int bit : bitsASK) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Sinal ASK:" << std::endl;
+
+    for (size_t i = 0; i < sinalASK.size(); i++) {
+        std::cout << sinalASK[i] << " ";
+
+        if ((i + 1) % 20 == 0) {
+            std::cout << std::endl;
+        }
+    }
+
+    std::vector<int> bitsASKRecebidos = demodularASK(sinalASK);
+
+    std::cout << "Bits recebidos: ";
+
+    for (int bit : bitsASKRecebidos) {
+        std::cout << bit;
+    }
+
+    std::cout << std::endl;
+
+    testarTransmissaoASK("OLA");
+
     return 0;
 }

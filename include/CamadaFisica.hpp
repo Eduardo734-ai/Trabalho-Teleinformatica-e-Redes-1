@@ -12,4 +12,7 @@ std::vector<int> decodificarManchester(const std::vector<double> &sinal);
 std::vector<double> codificarBipolar(const std::vector<int> &bits);
 std::vector<int> decodificarBipolar(const std::vector<double> &sinal);
 
+std::vector<double> modularASK(const std::vector<int> &bits);
+std::vector<int> demodularASK(const std::vector<double> &sinal); 
+
 #endif
