@@ -201,6 +201,47 @@ void testarTransmissaoASK(const std::string& mensagem) {
     }
 }
 
+void testarTransmissaoFSK(const std::string& mensagem) {
+    std::cout << "\nTeste de transmissao FSK" << std::endl;
+
+    // Aplicacao transmissora: texto -> bits
+    std::vector<int> bitsTransmitidos = textoParaBits(mensagem);
+
+    // Camada fisica transmissora: bits -> sinal FSK
+    std::vector<double> sinal = modularFSK(bitsTransmitidos);
+
+    // Camada fisica receptora: sinal FSK -> bits
+    std::vector<int> bitsRecebidos = demodularFSK(sinal);
+
+    // Aplicacao receptora: bits -> texto
+    std::string mensagemRecebida = bitsParaTexto(bitsRecebidos);
+
+    std::cout << "Mensagem enviada: " << mensagem << std::endl;
+
+    std::cout << "Bits transmitidos: ";
+    for (int bit : bitsTransmitidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Quantidade de amostras FSK: "
+              << sinal.size() << std::endl;
+
+    std::cout << "Bits recebidos: ";
+    for (int bit : bitsRecebidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Mensagem recebida: " << mensagemRecebida << std::endl;
+
+    if (mensagem == mensagemRecebida) {
+        std::cout << "Transmissao: OK" << std::endl;
+    } else {
+        std::cout << "Transmissao: ERRO" << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -327,6 +368,40 @@ int main() {
     std::cout << std::endl;
 
     testarTransmissaoASK("OLA");
+
+    std::vector<int> bitsFSK = {0, 1, 0};
+
+    std::vector<double> sinalFSK = modularFSK(bitsFSK);
+
+    std::cout << "\nTeste FSK" << std::endl;
+
+    std::cout << "Bits: ";
+    for (int bit : bitsFSK) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Sinal FSK:" << std::endl;
+
+    for (size_t i = 0; i < sinalFSK.size(); i++) {
+        std::cout << sinalFSK[i] << " ";
+
+        if ((i + 1) % 20 == 0) {
+            std::cout << std::endl;
+        }
+    }
+
+    std::vector<int> bitsFSKRecebidos = demodularFSK(sinalFSK);
+
+    std::cout << "Bits recebidos: ";
+
+    for (int bit : bitsFSKRecebidos) {
+        std::cout << bit;
+    }
+
+    std::cout << std::endl;
+
+    testarTransmissaoFSK("OLA");
 
     return 0;
 }

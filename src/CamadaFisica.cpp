@@ -129,3 +129,59 @@ std::vector<int> demodularASK(const std::vector<double> &sinal){
     }
     return bits;
 }
+
+std::vector<double> modularFSK(const std::vector<int> &bits){
+    std::vector<double> sinal;
+
+    const double amplitude = 1.0;
+    const int amostrasPorBit = 20;
+    const double pi = 3.141592653589793;
+
+    const double frequencia0 = 1.0;
+    const double frequencia1 = 2.0;
+
+    for(int bit : bits){
+        for(int i=0; i<amostrasPorBit;i++){
+            double t = static_cast<double>(i)/amostrasPorBit;
+            if(bit == 0){
+                double valor = amplitude * sin(2.0*pi*frequencia0*t);
+                sinal.push_back(valor);
+            }else{
+                double valor = amplitude * sin(2.0 * pi * frequencia1 * t);
+                sinal.push_back(valor);
+            }
+        }
+    }
+    return sinal;
+}
+
+std::vector<int> demodularFSK(const std::vector<double> &sinal){
+    std::vector<int> bits;
+
+    const int amostrasPorBit = 20;
+    const double pi = 3.141592653589793;
+
+    const double frequencia0 = 1.0;
+    const double frequencia1 = 2.0;
+
+    for(size_t i = 0;i+amostrasPorBit <= sinal.size();i+=amostrasPorBit){
+        double correlacao0 = 0.0;
+        double correlacao1 = 0.0;
+
+        for(int j=0;j<amostrasPorBit;j++){
+            double t = static_cast<double>(j)/amostrasPorBit;
+
+            double referencia0 = sin(2.0*pi*frequencia0*t);
+            double referencia1 = sin(2.0*pi*frequencia1*t);
+
+            correlacao0 += sinal[i+j] * referencia0;
+            correlacao1 += sinal[i+j] * referencia1;
+        }
+        if(correlacao0 > correlacao1){
+            bits.push_back(0);
+        }else{
+            bits.push_back(1);
+        }
+    }
+    return bits;
+}
