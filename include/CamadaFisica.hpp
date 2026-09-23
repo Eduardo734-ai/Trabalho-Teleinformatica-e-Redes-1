@@ -21,4 +21,7 @@ std::vector<int> demodularFSK(const std::vector<double> &sinal);
 std::vector<double> modular8PSK(const std::vector<int> &bits);
 std::vector<int> demodular8PSK(const std::vector<double> &sinal);
 
+std::vector<double> modular32QAM(const std::vector<int> &bits);
+std::vector<int> demodular32QAM(const std::vector<double> &sinal);
+
 #endif

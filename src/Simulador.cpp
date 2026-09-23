@@ -314,6 +314,74 @@ void testarTransmissao8PSK(const std::string& mensagem) {
     }
 }
 
+
+void testarGrupos32QAM(const std::vector<int>& bits) {
+    std::cout << "\nTeste de agrupamento 32-QAM" << std::endl;
+
+    std::cout << "Bits: ";
+    for (int bit : bits) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nSimbolos: ";
+
+    for (size_t i = 0; i + 4 < bits.size(); i += 5) {
+        for (int j = 0; j < 5; j++) {
+            std::cout << bits[i + j];
+        }
+
+        std::cout << " | ";
+    }
+
+    std::cout << std::endl;
+}
+
+
+void testarTransmissao32QAM(const std::string& mensagem) {
+    std::cout << "\nTeste de transmissao 32-QAM" << std::endl;
+
+    // Converte a mensagem em bits
+    std::vector<int> bitsTransmitidos = textoParaBits(mensagem);
+
+    // Guarda a quantidade original de bits
+    size_t quantidadeOriginal = bitsTransmitidos.size();
+
+    // Completa o ultimo grupo com zeros
+    while (bitsTransmitidos.size() % 5 != 0) {
+        bitsTransmitidos.push_back(0);
+    }
+
+    // Modula e demodula
+    std::vector<double> sinal = modular32QAM(bitsTransmitidos);
+    std::vector<int> bitsRecebidos = demodular32QAM(sinal);
+
+    // Remove os bits adicionais
+    bitsRecebidos.resize(quantidadeOriginal);
+
+    // Recupera o texto
+    std::string mensagemRecebida = bitsParaTexto(bitsRecebidos);
+
+    std::cout << "Mensagem enviada: " << mensagem << std::endl;
+
+    std::cout << "Bits transmitidos: ";
+    for (int bit : bitsTransmitidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Quantidade de amostras: "
+              << sinal.size() << std::endl;
+
+    std::cout << "Mensagem recebida: "
+              << mensagemRecebida << std::endl;
+
+    if (mensagem == mensagemRecebida) {
+        std::cout << "Transmissao: OK" << std::endl;
+    } else {
+        std::cout << "Transmissao: ERRO" << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -540,6 +608,68 @@ int main() {
     testarTransmissao8PSK("OLA");
     testarTransmissao8PSK("A");
     testarTransmissao8PSK("");
+
+    testarGrupos32QAM({
+    0,1,0,0,1,
+    1,1,1,0,1,
+    0,0,1,1,0
+    });
+
+    std::vector<int> bits32QAM = {
+    0,0,0,0,0,
+    0,0,1,0,0,
+    1,0,0,0,0
+    };
+
+    std::vector<double> sinal32QAM =
+        modular32QAM(bits32QAM);
+
+    std::cout << "\nTeste 32-QAM" << std::endl;
+
+    std::cout << "Quantidade de amostras: "
+            << sinal32QAM.size() << std::endl;
+
+    std::cout << "Primeira amostra de cada simbolo:"
+            << std::endl;
+
+    for (size_t i = 0; i < sinal32QAM.size(); i += 20) {
+        std::cout << sinal32QAM[i] << std::endl;
+    }
+
+    
+    std::vector<int> bitsTeste32QAM;
+
+    // Gera todos os simbolos de 00000 ate 11111
+    for (int simbolo = 0; simbolo < 32; simbolo++) {
+
+        for (int j = 4; j >= 0; j--) {
+            bitsTeste32QAM.push_back((simbolo >> j) & 1);
+        }
+    }
+
+    std::vector<double> sinalTeste32QAM =
+        modular32QAM(bitsTeste32QAM);
+
+    std::vector<int> bitsRecebidos32QAM =
+        demodular32QAM(sinalTeste32QAM);
+
+    std::cout << "\nTeste completo 32-QAM" << std::endl;
+
+    std::cout << "Quantidade de simbolos: "
+            << bitsTeste32QAM.size() / 5 << std::endl;
+
+    std::cout << "Quantidade de amostras: "
+            << sinalTeste32QAM.size() << std::endl;
+
+    if (bitsTeste32QAM == bitsRecebidos32QAM) {
+        std::cout << "Teste 32-QAM: OK" << std::endl;
+    } else {
+        std::cout << "Teste 32-QAM: ERRO" << std::endl;
+    }
+
+    testarTransmissao32QAM("OLA");
+    testarTransmissao32QAM("A");
+    testarTransmissao32QAM("");
 
     return 0;
 }

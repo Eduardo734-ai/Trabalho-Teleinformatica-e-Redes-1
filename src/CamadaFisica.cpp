@@ -245,3 +245,100 @@ std::vector<int> demodular8PSK(const std::vector<double> &sinal){
     }
     return bits;
 }
+
+std::vector<double> modular32QAM(const std::vector<int> &bits){
+    std::vector<double> sinal;
+    
+    const int amostraPorSimbolo = 20;
+    const double pi = 3.141592653589793;
+
+    for(size_t i = 0;i+4 < bits.size();i+=5){
+        int simbolo = 0;
+        for(int j=0;j<5;j++){
+            simbolo = (simbolo<<1) | bits[i + j];
+        }
+        double I = 0.0;
+        double Q = 0.0;
+
+        if(simbolo < 4){
+            I = (simbolo & 1) ? 0.25 : -0.25;
+            Q = (simbolo & 2) ? 0.25 : -0.25;
+        }else if(simbolo < 16){
+            int posicao = simbolo - 4;
+            double angulo = 2.0*pi*posicao / 12.0;
+
+            I = 0.65 * cos(angulo);
+            Q = 0.65 * sin(angulo);
+        }else{
+            int posicao = simbolo - 16;
+            double angulo = 2.0 * pi * posicao / 16.0;
+
+            I = cos(angulo);
+            Q = sin(angulo);
+        }
+        for(int j=0;j<amostraPorSimbolo;j++){
+            double t = static_cast<double>(j)/amostraPorSimbolo;
+
+            double valor = I * cos(2.0*pi*t) - Q*sin(2.0*pi*t);
+
+            sinal.push_back(valor);
+        }
+    }
+    return sinal;
+}
+
+std::vector<int> demodular32QAM(const std::vector<double> &sinal){
+    std::vector<int> bits;
+
+    const int amostrasPorSimbolo = 20;
+    const double pi = 3.141592653589793;
+
+    for(size_t i = 0;i+amostrasPorSimbolo<= sinal.size();i+=amostrasPorSimbolo){
+        double componenteI = 0.0;
+        double componenteQ = 0.0;
+        
+        for(int j = 0;j< amostrasPorSimbolo;j++){
+            double t = static_cast<double>(j)/amostrasPorSimbolo;
+
+            componenteI +=sinal[i+j]*cos(2.0*pi*t);
+            componenteQ -=sinal[i+j]*sin(2.0*pi*t);
+        }
+        componenteI *= 2.0/amostrasPorSimbolo;
+        componenteQ *=2.0/amostrasPorSimbolo;
+        
+        double menorDistancia = 1e100;
+        int simboloRecebido = 0;
+
+        for(int simbolo = 0;simbolo < 32;simbolo++){
+            double I = 0.0;
+            double Q = 0.0;
+
+            if(simbolo < 4){
+                I = (simbolo & 1) ? 0.25 : -0.25;
+                Q = (simbolo & 2) ? 0.25 : -0.25;
+            }else if(simbolo < 16){
+                int posicao = simbolo - 4;
+                double angulo = 2.0*pi*posicao/12.0;
+
+                I = 0.65*cos(angulo);
+                Q = 0.65*sin(angulo);
+            }else{
+                int posicao = simbolo - 16;
+                double angulo = 2.0*pi*posicao/16;
+
+                I = cos(angulo);
+                Q = sin(angulo);
+            }
+            double distancia = (componenteI - I) * (componenteI - I) + (componenteQ - Q) * (componenteQ - Q);
+
+            if(distancia < menorDistancia){
+                menorDistancia = distancia;
+                simboloRecebido = simbolo;
+            }
+        }
+        for(int j = 4;j>=0;j--){
+            bits.push_back((simboloRecebido >> j) & 1);
+        }
+    }
+    return bits;
+}
