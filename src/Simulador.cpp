@@ -242,6 +242,78 @@ void testarTransmissaoFSK(const std::string& mensagem) {
     }
 }
 
+void testarGrupos8PSK(const std::vector<int>& bits) {
+    std::cout << "\nTeste de agrupamento 8PSK" << std::endl;
+
+    std::cout << "Bits: ";
+    for (int bit : bits) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nSimbolos: ";
+
+    for (size_t i = 0; i + 2 < bits.size(); i += 3) {
+        std::cout << bits[i]
+                  << bits[i + 1]
+                  << bits[i + 2]
+                  << " | ";
+    }
+
+    std::cout << std::endl;
+}
+
+
+void testarTransmissao8PSK(const std::string& mensagem) {
+    std::cout << "\nTeste de transmissao 8PSK" << std::endl;
+
+    // Converte a mensagem em bits
+    std::vector<int> bitsTransmitidos = textoParaBits(mensagem);
+
+    // Guarda a quantidade original de bits
+    size_t quantidadeOriginal = bitsTransmitidos.size();
+
+    // Completa o ultimo grupo com zeros, se necessario
+    while (bitsTransmitidos.size() % 3 != 0) {
+        bitsTransmitidos.push_back(0);
+    }
+
+    // Modula e demodula
+    std::vector<double> sinal = modular8PSK(bitsTransmitidos);
+    std::vector<int> bitsRecebidos = demodular8PSK(sinal);
+
+    // Retira os bits de preenchimento
+    bitsRecebidos.resize(quantidadeOriginal);
+
+    // Converte os bits recebidos novamente em texto
+    std::string mensagemRecebida = bitsParaTexto(bitsRecebidos);
+
+    std::cout << "Mensagem enviada: " << mensagem << std::endl;
+
+    std::cout << "Bits transmitidos: ";
+    for (int bit : bitsTransmitidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Quantidade de amostras: "
+              << sinal.size() << std::endl;
+
+    std::cout << "Bits recebidos: ";
+    for (int bit : bitsRecebidos) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Mensagem recebida: "
+              << mensagemRecebida << std::endl;
+
+    if (mensagem == mensagemRecebida) {
+        std::cout << "Transmissao: OK" << std::endl;
+    } else {
+        std::cout << "Transmissao: ERRO" << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -402,6 +474,72 @@ int main() {
     std::cout << std::endl;
 
     testarTransmissaoFSK("OLA");
+
+    testarGrupos8PSK({0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0});
+
+    std::vector<int> bits8PSK = {
+    0, 0, 0,
+    0, 0, 1,
+    1, 0, 1
+    };
+
+    std::vector<double> sinal8PSK = modular8PSK(bits8PSK);
+
+    std::cout << "\nTeste 8PSK" << std::endl;
+
+    std::cout << "Quantidade de amostras: "
+            << sinal8PSK.size() << std::endl;
+
+    std::cout << "Primeira amostra de cada simbolo:" << std::endl;
+
+    for (size_t i = 0; i < sinal8PSK.size(); i += 20) {
+        std::cout << sinal8PSK[i] << std::endl;
+    }
+
+
+    std::vector<int> bitsTeste8PSK = {
+        0, 0, 0,
+        0, 0, 1,
+        0, 1, 0,
+        0, 1, 1,
+        1, 0, 0,
+        1, 0, 1,
+        1, 1, 0,
+        1, 1, 1
+    };
+
+    std::vector<double> sinalTeste8PSK =
+        modular8PSK(bitsTeste8PSK);
+
+    std::vector<int> bitsRecebidos8PSK =
+        demodular8PSK(sinalTeste8PSK);
+
+    std::cout << "\nTeste completo 8PSK" << std::endl;
+
+    std::cout << "Bits enviados: ";
+    for (int bit : bitsTeste8PSK) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Bits recebidos: ";
+    for (int bit : bitsRecebidos8PSK) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Quantidade de amostras: "
+            << sinalTeste8PSK.size() << std::endl;
+
+    if (bitsTeste8PSK == bitsRecebidos8PSK) {
+        std::cout << "Teste 8PSK: OK" << std::endl;
+    } else {
+        std::cout << "Teste 8PSK: ERRO" << std::endl;
+    }
+
+    testarTransmissao8PSK("OLA");
+    testarTransmissao8PSK("A");
+    testarTransmissao8PSK("");
 
     return 0;
 }

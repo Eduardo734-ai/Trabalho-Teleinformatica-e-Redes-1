@@ -185,3 +185,63 @@ std::vector<int> demodularFSK(const std::vector<double> &sinal){
     }
     return bits;
 }
+
+std::vector<double> modular8PSK(const std::vector<int> &bits){
+    std::vector<double> sinal;
+
+    const double amplitude = 1.0;
+    const int amostraPorSimbolo = 20;
+    const double pi = 3.141592653589793;
+
+    const double fases[8] = {0.0,45.0,225.0,180.0,315.0,90.0,270.0,135.0};
+
+    for(size_t i=0;i+2<bits.size();i+=3){
+        int simbolo = bits[i]*4+bits[i+1]*2+bits[i+2];
+
+        double fase=fases[simbolo]*pi/180.0;
+        for(int j=0;j<amostraPorSimbolo;j++){
+            double t = static_cast<double>(j)/amostraPorSimbolo;
+
+            double valor = amplitude*cos(2.0*pi*t+fase);
+            sinal.push_back(valor);
+        }
+    }
+    return sinal;
+}
+
+std::vector<int> demodular8PSK(const std::vector<double> &sinal){
+    std::vector<int> bits;
+
+    const int amostrasPorSimbolo = 20;
+    const double pi = 3.141592653589793;
+
+    const double fases[8] = {0.0,45.0,225.0,180.0,315.0,90.0,270.0,135.0};
+
+    for(size_t i=0;i+amostrasPorSimbolo <= sinal.size();i+=amostrasPorSimbolo){
+        double componenteI = 0.0;
+        double componenteQ = 0.0;
+
+        for(int j=0;j<amostrasPorSimbolo;j++){
+            double t = static_cast<double>(j)/amostrasPorSimbolo;
+            componenteI += sinal[i+j] *cos(2.0*pi*t);
+            componenteQ -= sinal[i+j] *sin(2.0*pi*t);
+        }
+        double maiorCorrelacao = -1e100;
+        int simboloRecebido = 0;
+
+        for(int simbolo = 0;simbolo<8;simbolo++){
+            double fase = fases[simbolo] * pi/180.0;
+
+            double correlacao = componenteI*cos(fase)+componenteQ*sin(fase);
+
+            if(correlacao > maiorCorrelacao){
+                maiorCorrelacao = correlacao;
+                simboloRecebido = simbolo;
+            }
+        }
+        bits.push_back((simboloRecebido >> 2) & 1);
+        bits.push_back((simboloRecebido >> 1) & 1);
+        bits.push_back(simboloRecebido & 1);
+    }
+    return bits;
+}

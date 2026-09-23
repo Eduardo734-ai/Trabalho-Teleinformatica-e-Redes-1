@@ -18,4 +18,7 @@ std::vector<int> demodularASK(const std::vector<double> &sinal);
 std::vector<double> modularFSK(const std::vector<int> &bits);
 std::vector<int> demodularFSK(const std::vector<double> &sinal);
 
+std::vector<double> modular8PSK(const std::vector<int> &bits);
+std::vector<int> demodular8PSK(const std::vector<double> &sinal);
+
 #endif
