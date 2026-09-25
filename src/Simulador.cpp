@@ -1,9 +1,11 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <stdexcept>
 
 #include "Aplicacao.hpp"
 #include "CamadaFisica.hpp"
+#include "CamadaEnlace.hpp"
 
 void testarMensagem(const std::string& mensagem) {
     std::vector<int> bits = textoParaBits(mensagem);
@@ -434,6 +436,91 @@ void testarFSKComDiferentesRuidos() {
     }
 }
 
+void testarCasosEspeciaisContagem() {
+    std::cout << "\nTestes especiais de contagem"
+              << std::endl;
+
+    // TESTE 1: mensagem vazia
+    std::vector<int> vazio;
+
+    std::vector<int> quadroVazio =
+        enquadrarContagem(vazio);
+
+    std::vector<int> resultadoVazio =
+        desenquadrarContagem(quadroVazio);
+
+    if (resultadoVazio.empty() &&
+        quadroVazio.size() == 8) {
+        std::cout << "Mensagem vazia: OK" << std::endl;
+    } else {
+        std::cout << "Mensagem vazia: ERRO" << std::endl;
+    }
+
+    // TESTE 2: tamanho maximo (254 bytes)
+    std::vector<int> dadosMaximos(254 * 8, 1);
+
+    std::vector<int> quadroMaximo =
+        enquadrarContagem(dadosMaximos);
+
+    std::vector<int> resultadoMaximo =
+        desenquadrarContagem(quadroMaximo);
+
+    if (dadosMaximos == resultadoMaximo &&
+        quadroMaximo.size() == 255 * 8) {
+        std::cout << "Tamanho maximo: OK" << std::endl;
+    } else {
+        std::cout << "Tamanho maximo: ERRO" << std::endl;
+    }
+
+    // TESTE 3: ultrapassar o tamanho permitido
+    try {
+        std::vector<int> dadosGrandes(255 * 8, 1);
+
+        enquadrarContagem(dadosGrandes);
+
+        std::cout << "Excesso de tamanho: ERRO"
+                  << std::endl;
+
+    } catch (const std::invalid_argument&) {
+        std::cout << "Excesso de tamanho: OK"
+                  << std::endl;
+    }
+
+    // TESTE 4: cabecalho corrompido
+    try {
+        std::vector<int> dados = textoParaBits("OLA");
+
+        std::vector<int> quadro =
+            enquadrarContagem(dados);
+
+        // Altera o tamanho informado no cabecalho
+        quadro[7] = 1;
+
+        desenquadrarContagem(quadro);
+
+        std::cout << "Cabecalho corrompido: ERRO"
+                  << std::endl;
+
+    } catch (const std::invalid_argument&) {
+        std::cout << "Cabecalho corrompido: OK"
+                  << std::endl;
+    }
+
+    // TESTE 5: quantidade incompleta de bits
+    try {
+        std::vector<int> dadosIncompletos = {1, 0, 1};
+
+        enquadrarContagem(dadosIncompletos);
+
+        std::cout << "Bits incompletos: ERRO"
+                  << std::endl;
+
+    } catch (const std::invalid_argument&) {
+        std::cout << "Bits incompletos: OK"
+                  << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -795,6 +882,38 @@ int main() {
     }
 
     testarFSKComDiferentesRuidos();
+
+
+    std::vector<int> dadosContagem = textoParaBits("OLA");
+
+    std::vector<int> quadroContagem =
+        enquadrarContagem(dadosContagem);
+
+    std::vector<int> dadosRecuperados =
+        desenquadrarContagem(quadroContagem);
+
+    std::cout << "\nTeste de contagem de caracteres"
+            << std::endl;
+
+    std::cout << "Quadro: ";
+    for (int bit : quadroContagem) {
+        std::cout << bit;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Mensagem recuperada: "
+            << bitsParaTexto(dadosRecuperados)
+            << std::endl;
+
+    if (dadosContagem == dadosRecuperados) {
+        std::cout << "Teste de enquadramento: OK"
+                << std::endl;
+    } else {
+        std::cout << "Teste de enquadramento: ERRO"
+                << std::endl;
+    }
+
+    testarCasosEspeciaisContagem();
 
     return 0;
 }
