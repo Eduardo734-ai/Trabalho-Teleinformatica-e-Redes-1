@@ -1,5 +1,7 @@
 #include "CamadaFisica.hpp"
 #include <cmath>
+#include<random>
+#include<stdexcept>
 
 std::vector<double> codificarNRZPolar(const std::vector<int> &bits){
     std::vector<double> sinal;
@@ -341,4 +343,29 @@ std::vector<int> demodular32QAM(const std::vector<double> &sinal){
         }
     }
     return bits;
+}
+
+std::vector<double> adicionarRuidoAWGN(const std::vector<double> &sinal,double media,double desvioPadrao){
+    if(desvioPadrao < 0.0){
+        throw std::invalid_argument("O devio-padrao nao pode ser negativo");
+    }
+
+    std::vector<double> sinalComRuido;
+
+    std::random_device dispositivo;
+    std::mt19937 gerador(dispositivo());
+
+    std::normal_distribution<double> distribuicao(media,desvioPadrao == 0.0?1.0:desvioPadrao);
+
+    for(double amostra : sinal){
+        double ruido = 0.0;
+
+        if(desvioPadrao == 0.0){
+            ruido = media;
+        }else{
+            ruido = distribuicao(gerador);
+        }
+        sinalComRuido.push_back(amostra+ruido);
+    }
+    return sinalComRuido;
 }

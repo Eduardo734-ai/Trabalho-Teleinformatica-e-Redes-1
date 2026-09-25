@@ -262,7 +262,6 @@ void testarGrupos8PSK(const std::vector<int>& bits) {
     std::cout << std::endl;
 }
 
-
 void testarTransmissao8PSK(const std::string& mensagem) {
     std::cout << "\nTeste de transmissao 8PSK" << std::endl;
 
@@ -314,7 +313,6 @@ void testarTransmissao8PSK(const std::string& mensagem) {
     }
 }
 
-
 void testarGrupos32QAM(const std::vector<int>& bits) {
     std::cout << "\nTeste de agrupamento 32-QAM" << std::endl;
 
@@ -335,7 +333,6 @@ void testarGrupos32QAM(const std::vector<int>& bits) {
 
     std::cout << std::endl;
 }
-
 
 void testarTransmissao32QAM(const std::string& mensagem) {
     std::cout << "\nTeste de transmissao 32-QAM" << std::endl;
@@ -379,6 +376,61 @@ void testarTransmissao32QAM(const std::string& mensagem) {
         std::cout << "Transmissao: OK" << std::endl;
     } else {
         std::cout << "Transmissao: ERRO" << std::endl;
+    }
+}
+
+int contarErros(const std::vector<int>& enviados,const std::vector<int>& recebidos) {
+    int erros = 0;
+
+    for (size_t i = 0; i < enviados.size(); i++) {
+        if (enviados[i] != recebidos[i]) {
+            erros++;
+        }
+    }
+
+    return erros;
+}
+
+void testarFSKComDiferentesRuidos() {
+    std::vector<int> bits = textoParaBits("OLA");
+
+    std::vector<double> sinalOriginal = modularFSK(bits);
+
+    std::vector<double> desvios = {
+        0.0, 0.1, 0.5, 1.0, 2.0
+    };
+
+    const int repeticoes = 100;
+
+    std::cout << "\nComparacao FSK com AWGN" << std::endl;
+
+    for (double desvio : desvios) {
+
+        int totalErros = 0;
+
+        for (int teste = 0; teste < repeticoes; teste++) {
+
+            std::vector<double> sinalComRuido =
+                adicionarRuidoAWGN(
+                    sinalOriginal, 0.0, desvio
+                );
+
+            std::vector<int> bitsRecebidos =
+                demodularFSK(sinalComRuido);
+
+            totalErros += contarErros(bits, bitsRecebidos);
+        }
+
+        int totalBits = bits.size() * repeticoes;
+
+        double taxaErros =
+            static_cast<double>(totalErros) / totalBits;
+
+        std::cout << "Desvio: " << desvio
+                  << " | Erros: " << totalErros
+                  << "/" << totalBits
+                  << " | BER: " << taxaErros
+                  << std::endl;
     }
 }
 
@@ -670,6 +722,79 @@ int main() {
     testarTransmissao32QAM("OLA");
     testarTransmissao32QAM("A");
     testarTransmissao32QAM("");
+
+    std::vector<double> sinalOriginal = {
+    1.0, -1.0, 0.0, 1.0, -1.0
+    };
+
+    std::vector<double> sinalComRuido =
+        adicionarRuidoAWGN(sinalOriginal, 0.0, 0.0);
+
+    std::cout << "\nTeste AWGN sem ruido" << std::endl;
+
+    for (double amostra : sinalComRuido) {
+        std::cout << amostra << " ";
+    }
+
+    std::cout << std::endl;
+
+    if (sinalOriginal == sinalComRuido) {
+        std::cout << "Teste AWGN: OK" << std::endl;
+    } else {
+        std::cout << "Teste AWGN: ERRO" << std::endl;
+    }
+
+    std::vector<double> sinalTeste = {1.0, -1.0, 0.0};
+
+    std::vector<double> resultado =
+        adicionarRuidoAWGN(sinalTeste, 0.2, 0.0);
+
+    std::cout << "\nTeste AWGN com media 0.2:" << std::endl;
+
+    for (double valor : resultado) {
+        std::cout << valor << " ";
+    }
+
+    std::cout << std::endl;
+
+    std::string mensagemAWGN = "OLA";
+
+    std::vector<int> bitsAWGN =
+        textoParaBits(mensagemAWGN);
+
+    std::vector<double> sinalFSKOriginalAWGN =
+        modularFSK(bitsAWGN);
+
+    std::vector<double> sinalFSKComRuido =
+        adicionarRuidoAWGN(sinalFSKOriginalAWGN, 0.0, 0.1);
+
+    std::vector<int> bitsFSKRecebidosAWGN =
+        demodularFSK(sinalFSKComRuido);
+
+    std::string mensagemFSKRecebida =
+        bitsParaTexto(bitsFSKRecebidosAWGN);
+
+    std::cout << "\nTeste FSK com AWGN" << std::endl;
+
+    std::cout << "Mensagem enviada: "
+            << mensagemAWGN << std::endl;
+
+    std::cout << "Mensagem recebida: "
+            << mensagemFSKRecebida << std::endl;
+
+    std::cout << "Amostras originais: "
+            << sinalFSKOriginalAWGN.size() << std::endl;
+
+    std::cout << "Amostras com ruido: "
+            << sinalFSKComRuido.size() << std::endl;
+
+    if (bitsAWGN == bitsFSKRecebidosAWGN) {
+        std::cout << "Transmissao: OK" << std::endl;
+    } else {
+        std::cout << "Transmissao: ERRO" << std::endl;
+    }
+
+    testarFSKComDiferentesRuidos();
 
     return 0;
 }

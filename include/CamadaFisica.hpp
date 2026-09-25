@@ -24,4 +24,6 @@ std::vector<int> demodular8PSK(const std::vector<double> &sinal);
 std::vector<double> modular32QAM(const std::vector<int> &bits);
 std::vector<int> demodular32QAM(const std::vector<double> &sinal);
 
+std::vector<double> adicionarRuidoAWGN(const std::vector<double> &sinal,double media,double desvioPadrao);
+
 #endif
