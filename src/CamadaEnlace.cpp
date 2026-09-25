@@ -44,3 +44,83 @@ std::vector<int> desenquadrarContagem(const std::vector<int> &quadro){
 
     return std::vector<int>(quadro.begin()+8,quadro.end());
 }
+
+std::vector<int> enquadrarInsercaoBytes(const std::vector<int> &bits){
+    const int FLAG = 0x0F;
+    const int ESC = 0x1B;
+
+    if(bits.size()%8 != 0){
+        throw std::invalid_argument("Os dados devem conter bytes completos");
+    }
+
+    std::vector<int> quadro;
+
+    auto adicionarByte = [&quadro](int byte){
+        for(int i=7;i>=0;i--){
+            quadro.push_back((byte >> i) & 1);
+        }
+    };
+
+    adicionarByte(FLAG);
+
+    for(size_t i = 0;i<bits.size();i+=8){
+        int byte = 0;
+
+        for(int j=0;j<8;j++){
+            byte = (byte << 1) | bits[i+j];
+        }
+        if(byte == FLAG || byte == ESC){
+            adicionarByte(ESC);
+        }
+        adicionarByte(byte);
+    }
+    adicionarByte(FLAG);
+
+    return quadro;
+}
+
+std::vector<int> desenquadrarInsercaoBytes(const std::vector<int> &quadro){
+    const int FLAG = 0x0F;
+    const int ESC = 0x1B;
+
+    if(quadro.size() < 16 || quadro.size()%8!=0){
+        throw std::invalid_argument("Quadro incompleto ou invalido");
+    }
+
+    auto lerByte = [&quadro](size_t posicao){
+        int byte = 0;
+
+        for(int j=0;j<8;j++){
+            byte = (byte << 1) | quadro[posicao + j];
+        }
+        return byte;
+    };
+
+    if(lerByte(0) != FLAG || lerByte(quadro.size() - 8) != FLAG){
+        throw std::invalid_argument("Flags inicial ou final ausentes");
+    }
+
+    std::vector<int> dados;
+
+    for(size_t i = 8;i<quadro.size() - 8;i+=8){
+        int byte = lerByte(i);
+
+        if(byte == ESC){
+            if(i+8 >=quadro.size() - 8){
+                throw std::invalid_argument("ESC sem byte seguinte");
+            }
+            i+=8;
+            byte = lerByte(i);
+
+            if(byte != FLAG  && byte != ESC){
+                throw std::invalid_argument("Sequencia de escape invalida");
+            }
+        }else if(byte == FLAG){
+            throw std::invalid_argument("FLAG inesperada dentro dos dados");
+        }
+        for(int j=7;j>=0;j--){
+            dados.push_back((byte >> j) & 1);
+        }
+    }
+    return dados;
+}

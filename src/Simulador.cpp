@@ -521,6 +521,76 @@ void testarCasosEspeciaisContagem() {
     }
 }
 
+
+void testarCasosEspeciaisInsercaoBytes() {
+    const int FLAG = 0x0F;
+    const int ESC = 0x1B;
+
+    // Converte bytes em bits para montar os testes
+    auto bytesParaBits = [](const std::vector<int>& bytes) {
+        std::vector<int> bits;
+
+        for (int byte : bytes) {
+            for (int i = 7; i >= 0; i--) {
+                bits.push_back((byte >> i) & 1);
+            }
+        }
+
+        return bits;
+    };
+
+    std::cout << "\nTestes especiais de insercao de bytes\n";
+
+    // Teste 1: mensagem vazia
+    {
+        std::vector<int> dados;
+        auto quadro = enquadrarInsercaoBytes(dados);
+        auto recuperados = desenquadrarInsercaoBytes(quadro);
+
+        if (quadro.size() == 16 && recuperados.empty()) {
+            std::cout << "Mensagem vazia: OK\n";
+        } else {
+            std::cout << "Mensagem vazia: ERRO\n";
+        }
+    }
+
+    // Teste 2: ESC sem byte seguinte
+    {
+        try {
+            auto quadro = bytesParaBits({FLAG, ESC, FLAG});
+            desenquadrarInsercaoBytes(quadro);
+
+            std::cout << "ESC incompleto: ERRO\n";
+        } catch (const std::invalid_argument&) {
+            std::cout << "ESC incompleto: OK\n";
+        }
+    }
+
+    // Teste 3: FLAG inesperada dentro dos dados
+    {
+        try {
+            auto quadro = bytesParaBits({FLAG, 0x41, FLAG, 0x42, FLAG});
+            desenquadrarInsercaoBytes(quadro);
+
+            std::cout << "FLAG inesperada: ERRO\n";
+        } catch (const std::invalid_argument&) {
+            std::cout << "FLAG inesperada: OK\n";
+        }
+    }
+
+    // Teste 4: sequencia de escape invalida
+    {
+        try {
+            auto quadro = bytesParaBits({FLAG, ESC, 0x41, FLAG});
+            desenquadrarInsercaoBytes(quadro);
+
+            std::cout << "Escape invalido: ERRO\n";
+        } catch (const std::invalid_argument&) {
+            std::cout << "Escape invalido: OK\n";
+        }
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -914,6 +984,45 @@ int main() {
     }
 
     testarCasosEspeciaisContagem();
+
+
+    std::vector<int> dadosStuffing = {
+        // Letra A
+        0,1,0,0,0,0,0,1,
+
+        // FLAG (00001111)
+        0,0,0,0,1,1,1,1,
+
+        // ESC (00011011)
+        0,0,0,1,1,0,1,1,
+
+        // Letra B
+        0,1,0,0,0,0,1,0
+    };
+
+    std::vector<int> quadroStuffing =
+        enquadrarInsercaoBytes(dadosStuffing);
+
+    std::vector<int> dadosRecuperadosStuffing =
+        desenquadrarInsercaoBytes(quadroStuffing);
+
+    std::cout << "\nTeste de insercao de bytes" << std::endl;
+
+    std::cout << "Bytes originais: "
+            << dadosStuffing.size() / 8 << std::endl;
+
+    std::cout << "Bytes transmitidos: "
+            << quadroStuffing.size() / 8 << std::endl;
+
+    if (dadosStuffing == dadosRecuperadosStuffing) {
+        std::cout << "Teste de insercao de bytes: OK"
+                << std::endl;
+    } else {
+        std::cout << "Teste de insercao de bytes: ERRO"
+                << std::endl;
+    }
+
+    testarCasosEspeciaisInsercaoBytes();
 
     return 0;
 }
