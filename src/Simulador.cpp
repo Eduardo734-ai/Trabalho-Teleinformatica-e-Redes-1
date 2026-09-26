@@ -430,12 +430,216 @@ void testarTransmissaoComRuido() {
     }
 }
 
+
+void testarBER() {
+    std::cout << "\n=== TESTES DE BER ===\n";
+
+    const TipoModulacao modulacoes[] = {
+        TipoModulacao::NRZ_POLAR,
+        TipoModulacao::MANCHESTER,
+        TipoModulacao::BIPOLAR,
+        TipoModulacao::ASK,
+        TipoModulacao::FSK,
+        TipoModulacao::PSK8,
+        TipoModulacao::QAM32
+    };
+
+    const char* nomes[] = {
+        "NRZ-Polar",
+        "Manchester",
+        "Bipolar",
+        "ASK",
+        "FSK",
+        "8PSK",
+        "32-QAM"
+    };
+
+    const double desvios[] = {
+        0.0,
+        0.1,
+        0.3,
+        0.5,
+        1.0
+    };
+
+    const int repeticoes = 1000;
+
+    // Usamos apenas os bits da mensagem, sem
+    // enquadramento ou controle de erros.
+    const std::vector<int> bitsOriginais =
+        textoParaBits("OLA");
+
+    for (int i = 0; i < 7; i++) {
+        std::cout << "\nModulacao: "
+                  << nomes[i] << "\n";
+
+        for (double desvio : desvios) {
+            long long totalBits = 0;
+            long long bitsErrados = 0;
+
+            for (int tentativa = 0;
+                 tentativa < repeticoes;
+                 tentativa++) {
+
+                std::vector<int> bits = bitsOriginais;
+
+                // Preenchimento para simbolos completos.
+                if (modulacoes[i] == TipoModulacao::PSK8) {
+                    while (bits.size() % 3 != 0) {
+                        bits.push_back(0);
+                    }
+                }
+                else if (
+                    modulacoes[i] == TipoModulacao::QAM32
+                ) {
+                    while (bits.size() % 5 != 0) {
+                        bits.push_back(0);
+                    }
+                }
+
+                // MODULACAO
+
+                std::vector<double> sinal;
+
+                switch (modulacoes[i]) {
+                    case TipoModulacao::NRZ_POLAR:
+                        sinal = codificarNRZPolar(bits);
+                        break;
+
+                    case TipoModulacao::MANCHESTER:
+                        sinal = codificarManchester(bits);
+                        break;
+
+                    case TipoModulacao::BIPOLAR:
+                        sinal = codificarBipolar(bits);
+                        break;
+
+                    case TipoModulacao::ASK:
+                        sinal = modularASK(bits);
+                        break;
+
+                    case TipoModulacao::FSK:
+                        sinal = modularFSK(bits);
+                        break;
+
+                    case TipoModulacao::PSK8:
+                        sinal = modular8PSK(bits);
+                        break;
+
+                    case TipoModulacao::QAM32:
+                        sinal = modular32QAM(bits);
+                        break;
+                }
+
+                // CANAL AWGN
+
+                std::vector<double> sinalRecebido =
+                    adicionarRuidoAWGN(
+                        sinal,
+                        0.0,
+                        desvio
+                    );
+
+                // DEMODULACAO
+
+                std::vector<int> bitsRecebidos;
+
+                switch (modulacoes[i]) {
+                    case TipoModulacao::NRZ_POLAR:
+                        bitsRecebidos =
+                            decodificarNRZPolar(
+                                sinalRecebido
+                            );
+                        break;
+
+                    case TipoModulacao::MANCHESTER:
+                        bitsRecebidos =
+                            decodificarManchester(
+                                sinalRecebido
+                            );
+                        break;
+
+                    case TipoModulacao::BIPOLAR:
+                        bitsRecebidos =
+                            decodificarBipolar(
+                                sinalRecebido
+                            );
+                        break;
+
+                    case TipoModulacao::ASK:
+                        bitsRecebidos =
+                            demodularASK(
+                                sinalRecebido
+                            );
+                        break;
+
+                    case TipoModulacao::FSK:
+                        bitsRecebidos =
+                            demodularFSK(
+                                sinalRecebido
+                            );
+                        break;
+
+                    case TipoModulacao::PSK8:
+                        bitsRecebidos =
+                            demodular8PSK(
+                                sinalRecebido
+                            );
+                        break;
+
+                    case TipoModulacao::QAM32:
+                        bitsRecebidos =
+                            demodular32QAM(
+                                sinalRecebido
+                            );
+                        break;
+                }
+
+                // Descarta os bits de preenchimento.
+                bitsRecebidos.resize(
+                    bitsOriginais.size()
+                );
+
+                // COMPARACAO BIT A BIT
+
+                for (
+                    std::size_t j = 0;
+                    j < bitsOriginais.size();
+                    j++
+                ) {
+                    totalBits++;
+
+                    if (
+                        bitsOriginais[j] !=
+                        bitsRecebidos[j]
+                    ) {
+                        bitsErrados++;
+                    }
+                }
+            }
+
+            double ber =
+                static_cast<double>(bitsErrados) /
+                totalBits;
+
+            std::cout
+                << "Desvio: " << desvio
+                << " | Bits: " << totalBits
+                << " | Erros: " << bitsErrados
+                << " | BER: " << ber
+                << "\n";
+        }
+    }
+}
+
 // PROGRAMA PRINCIPAL
 
 int main() {
     testarTransmissaoConfiguravel();
 
     testarTransmissaoComRuido();
+
+    testarBER();
 
     return 0;
 }
