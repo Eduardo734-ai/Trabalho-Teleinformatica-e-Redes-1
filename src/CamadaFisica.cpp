@@ -76,8 +76,10 @@ std::vector<double> codificarBipolar(const std::vector<int> &bits){
 std::vector<int> decodificarBipolar(const std::vector<double> &sinal){
     std::vector<int> bits;
 
-    for(double valor : sinal){
-        if(valor == 0.0){
+    const double limiar = 0.5;
+
+    for(double amostra : sinal){
+        if(amostra > -limiar && amostra < limiar){
             bits.push_back(0);
         }else{
             bits.push_back(1);
@@ -111,19 +113,19 @@ std::vector<int> demodularASK(const std::vector<double> &sinal){
     std::vector<int> bits;
 
     const int amostrasPorBit = 20;
+    const double pi = 3.141592653589793;
     const double limiar = 0.5;
 
-    for(size_t i = 0;i+amostrasPorBit<=sinal.size();i+=amostrasPorBit){
-        double maiorAmplitude = 0.0;
+    for(std::size_t i = 0;i+amostrasPorBit <= sinal.size();i+=amostrasPorBit){
+        double correlacao = 0.0;
 
         for(int j=0;j<amostrasPorBit;j++){
-            double amplitude = std::abs(sinal[i+j]);
-
-            if(amplitude > maiorAmplitude){
-                maiorAmplitude = amplitude;
-            }
+            double t = static_cast<double>(j) / amostrasPorBit;
+            double portadora = sin(2.0 * pi * t);
+            correlacao += sinal[i+j] * portadora;
         }
-        if(maiorAmplitude > limiar){
+        correlacao *= 2.0 / amostrasPorBit;
+        if(correlacao > limiar){
             bits.push_back(1);
         }else{
             bits.push_back(0);

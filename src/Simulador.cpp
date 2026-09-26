@@ -352,10 +352,90 @@ void testarTransmissaoConfiguravel() {
         << "\n";
 }
 
+
+void testarTransmissaoComRuido() {
+    std::cout << "\n=== TESTES COM RUIDO AWGN ===\n";
+
+    const TipoModulacao modulacoes[] = {
+        TipoModulacao::NRZ_POLAR,
+        TipoModulacao::MANCHESTER,
+        TipoModulacao::BIPOLAR,
+        TipoModulacao::ASK,
+        TipoModulacao::FSK,
+        TipoModulacao::PSK8,
+        TipoModulacao::QAM32
+    };
+
+    const char* nomes[] = {
+        "NRZ-Polar",
+        "Manchester",
+        "Bipolar",
+        "ASK",
+        "FSK",
+        "8PSK",
+        "32-QAM"
+    };
+
+    const double desvios[] = {
+        0.0,
+        0.1,
+        0.3,
+        0.5,
+        1.0
+    };
+
+    const int repeticoes = 100;
+
+    for (int i = 0; i < 7; i++) {
+        std::cout << "\nModulacao: "
+                  << nomes[i] << "\n";
+
+        for (double desvio : desvios) {
+            int sucessos = 0;
+            int erros = 0;
+
+            for (int tentativa = 0;
+                 tentativa < repeticoes;
+                 tentativa++) {
+
+                try {
+                    std::string recebida =
+                        transmitirMensagem(
+                            "OLA",
+                            TipoEnquadramento::CONTAGEM,
+                            TipoControleErros::NENHUM,
+                            modulacoes[i],
+                            0.0,
+                            desvio
+                        );
+
+                    if (recebida == "OLA") {
+                        sucessos++;
+                    }
+                    else {
+                        erros++;
+                    }
+                }
+                catch (const std::exception&) {
+                    erros++;
+                }
+            }
+
+            std::cout
+                << "Desvio: " << desvio
+                << " | Sucessos: " << sucessos
+                << " | Erros: " << erros
+                << "\n";
+        }
+    }
+}
+
 // PROGRAMA PRINCIPAL
 
 int main() {
     testarTransmissaoConfiguravel();
+
+    testarTransmissaoComRuido();
 
     return 0;
 }
