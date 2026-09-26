@@ -228,3 +228,56 @@ bool verificarParidadePar(const std::vector<int> &bits){
     }
     return quantidadedeUns % 2 ==0;
 }
+
+static int calcularSomaChacksum(const std::vector<int> &bits){
+    int soma = 0;
+
+    for(size_t i = 0;i<bits.size();i+=8){
+        int byte = 0;
+
+        for(int j=0;j<8;j++){
+            int bit = bits[i+j];
+            if(bit != 0 && bit != 1){
+                throw std::invalid_argument("Os dados devem conter apenas bits 0 ou 1");
+            }
+            byte = (byte << 1) | bit;
+        }
+        soma += byte;
+
+        while(soma > 255){
+            soma = (soma & 255) + (soma >> 8);
+        }
+    }
+    return soma;
+}
+
+std::vector<int> adicionarChecksum(const std::vector<int> &bits){
+    if(bits.size() % 8 != 0){
+        throw std::invalid_argument("Os dados devem conter bytes completos");
+    }
+
+    int soma = calcularSomaChacksum(bits);
+
+    int checksum = (~soma) & 255;
+
+    std::vector<int> resultado = bits;
+
+    for(int i=7;i>=0;i--){
+        resultado.push_back((checksum >> i) & 1);
+    }
+    return resultado;
+}
+
+bool verificarChecksum(const std::vector<int> &bits){
+    if(bits.size() < 8 || bits.size() % 8 != 0){
+        return false;
+    }
+    try {
+        int soma = calcularSomaChacksum(bits);
+
+        int resultado = (~soma) & 255;
+        return resultado == 0;
+    }catch(const std::invalid_argument&){
+        return false;
+    }
+}

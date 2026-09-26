@@ -785,6 +785,138 @@ void testarCasosEspeciaisParidade() {
     }
 }
 
+void testarChecksum() {
+    std::cout << "\nTeste de checksum\n";
+
+    std::vector<int> dados = {
+        1, 0, 1, 0, 1, 0, 0, 1,
+        0, 0, 1, 1, 1, 0, 0, 1
+    };
+
+    auto transmitidos = adicionarChecksum(dados);
+
+    std::cout << "Dados originais: ";
+    for (int bit : dados) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nMensagem com checksum: ";
+    for (int bit : transmitidos) {
+        std::cout << bit;
+    }
+
+    bool valido = verificarChecksum(transmitidos);
+
+    std::cout << "\nChecksum: "
+              << (valido ? "OK" : "ERRO")
+              << std::endl;
+
+    // Simula a alteracao de um bit.
+    transmitidos[0] ^= 1;
+
+    bool detectouErro =
+        !verificarChecksum(transmitidos);
+
+    std::cout << "Erro de um bit: "
+              << (detectouErro ? "DETECTADO" : "NAO DETECTADO")
+              << std::endl;
+}
+
+
+void testarCasosEspeciaisChecksum() {
+    std::cout << "\nTestes especiais de checksum\n";
+
+    // TESTE 1: mensagem vazia
+    {
+        std::vector<int> dados;
+
+        auto transmitidos = adicionarChecksum(dados);
+
+        bool passou =
+            transmitidos.size() == 8 &&
+            verificarChecksum(transmitidos);
+
+        std::cout << "Mensagem vazia: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 2: soma com transporte
+    {
+        // 200 + 100 = 300
+        // O transporte deve retornar a soma.
+        std::vector<int> dados = {
+            1, 1, 0, 0, 1, 0, 0, 0,
+            0, 1, 1, 0, 0, 1, 0, 0
+        };
+
+        auto transmitidos = adicionarChecksum(dados);
+
+        bool passou =
+            verificarChecksum(transmitidos);
+
+        std::cout << "Soma com transporte: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 3: checksum corrompido
+    {
+        std::vector<int> dados = {
+            1, 0, 1, 0, 1, 0, 1, 0
+        };
+
+        auto transmitidos = adicionarChecksum(dados);
+
+        transmitidos.back() ^= 1;
+
+        bool detectou =
+            !verificarChecksum(transmitidos);
+
+        std::cout << "Checksum corrompido: "
+                  << (detectou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 4: erros que se compensam
+    {
+        // Dois bytes originalmente iguais a 1.
+        std::vector<int> dados = {
+            0, 0, 0, 0, 0, 0, 0, 1,
+            0, 0, 0, 0, 0, 0, 0, 1
+        };
+
+        auto transmitidos = adicionarChecksum(dados);
+
+        // Primeiro byte: 1 -> 0
+        transmitidos[7] ^= 1;
+
+        // Segundo byte: 1 -> 2
+        transmitidos[14] ^= 1;
+        transmitidos[15] ^= 1;
+
+        // A soma continua igual a 2.
+        bool naoDetectou =
+            verificarChecksum(transmitidos);
+
+        std::cout << "Limitacao: erros compensados: "
+                  << (naoDetectou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 5: quadro incompleto
+    {
+        std::vector<int> recebido = {1, 0, 1};
+
+        bool rejeitou =
+            !verificarChecksum(recebido);
+
+        std::cout << "Quadro incompleto: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -1256,6 +1388,10 @@ int main() {
     testarParidadePar();
 
     testarCasosEspeciaisParidade();
+
+    testarChecksum();
+
+    testarCasosEspeciaisChecksum();
 
     return 0;
 }

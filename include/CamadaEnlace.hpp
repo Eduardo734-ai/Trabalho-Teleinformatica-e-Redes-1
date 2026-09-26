@@ -15,6 +15,9 @@ std::vector<int> desenquadrarInsercaoBits(const std::vector<int> &quadro);
 std::vector<int> adicionarParidadePar(const std::vector<int> &bits);
 bool verificarParidadePar(const std::vector<int> &bits);
 
+std::vector<int> adicionarChecksum(const std::vector<int> &bits);
+bool verificarChecksum(const std::vector<int> &bits);
+
 
 
 #endif
