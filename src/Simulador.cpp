@@ -1078,6 +1078,276 @@ void testarReferenciaCRC32() {
               << std::endl;
 }
 
+void testarHamming74() {
+    std::cout << "\nTeste de Hamming(7,4)\n";
+
+    std::vector<int> dados = {1, 0, 1, 1};
+
+    auto codigo = codificarHamming74(dados);
+
+    std::cout << "Dados originais: ";
+    for (int bit : dados) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nCodigo Hamming: ";
+    for (int bit : codigo) {
+        std::cout << bit;
+    }
+
+    // Simula erro no terceiro bit.
+    codigo[2] ^= 1;
+
+    std::cout << "\nCodigo com erro: ";
+    for (int bit : codigo) {
+        std::cout << bit;
+    }
+
+    auto recuperados = decodificarHamming74(codigo);
+
+    std::cout << "\nDados recuperados: ";
+    for (int bit : recuperados) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nCorrecao: "
+              << (recuperados == dados ? "OK" : "ERRO")
+              << std::endl;
+}
+
+void testarCasosEspeciaisHamming74() {
+    std::cout << "\nTestes especiais de Hamming(7,4)\n";
+
+    std::vector<int> dados = {1, 0, 1, 1};
+
+    // TESTE 1: mensagem sem erros
+    {
+        auto codigo = codificarHamming74(dados);
+        auto recuperados = decodificarHamming74(codigo);
+
+        std::cout << "Mensagem sem erros: "
+                  << (recuperados == dados ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 2: erro em cada uma das sete posicoes
+    {
+        bool todosCorrigidos = true;
+
+        for (int posicao = 0; posicao < 7; posicao++) {
+            auto codigo = codificarHamming74(dados);
+
+            // Altera exatamente um bit.
+            codigo[posicao] ^= 1;
+
+            auto recuperados = decodificarHamming74(codigo);
+
+            if (recuperados != dados) {
+                todosCorrigidos = false;
+            }
+
+            std::cout << "Erro na posicao "
+                      << posicao + 1 << ": "
+                      << (recuperados == dados ? "OK" : "ERRO")
+                      << std::endl;
+        }
+
+        std::cout << "Todas as posicoes: "
+                  << (todosCorrigidos ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 3: quantidade incorreta de bits
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> dadosInvalidos = {1, 0, 1};
+            codificarHamming74(dadosInvalidos);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Tamanho invalido: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 4: valores diferentes de zero e um
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> dadosInvalidos = {1, 0, 2, 1};
+            codificarHamming74(dadosInvalidos);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Bit invalido: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 5: palavra recebida incompleta
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> codigoIncompleto = {1, 0, 1, 1};
+            decodificarHamming74(codigoIncompleto);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Codigo incompleto: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+}
+
+void testarMensagemCompletaHamming() {
+    std::cout << "\nTeste de mensagem completa com Hamming\n";
+
+    std::string mensagem = "OLA";
+
+    auto bits = textoParaBits(mensagem);
+    auto codificado = adicionarHamming(bits);
+
+    std::cout << "Mensagem original: " << mensagem << "\n";
+    std::cout << "Bits originais: " << bits.size() << "\n";
+    std::cout << "Bits codificados: " << codificado.size() << "\n";
+
+    // Simula um erro em cada bloco de 7 bits.
+    for (size_t i = 0; i < codificado.size(); i += 7) {
+        codificado[i] ^= 1;
+    }
+
+    auto recuperados = removerHamming(codificado);
+    auto textoRecuperado = bitsParaTexto(recuperados);
+
+    std::cout << "Mensagem recuperada: "
+              << textoRecuperado << "\n";
+
+    std::cout << "Correcao: "
+              << (textoRecuperado == mensagem ? "OK" : "ERRO")
+              << std::endl;
+}
+
+void testarCasosEspeciaisHamming() {
+    std::cout << "\nTestes especiais de Hamming completo\n";
+
+    // TESTE 1: mensagem vazia
+    {
+        std::vector<int> dados;
+
+        auto codificado = adicionarHamming(dados);
+        auto recuperados = removerHamming(codificado);
+
+        bool passou = codificado.empty() && recuperados.empty();
+
+        std::cout << "Mensagem vazia: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 2: mensagem sem erros
+    {
+        auto dados = textoParaBits("OLA");
+
+        auto codificado = adicionarHamming(dados);
+        auto recuperados = removerHamming(codificado);
+
+        std::cout << "Mensagem sem erros: "
+                  << (recuperados == dados ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 3: um erro em cada bloco, em posicoes diferentes
+    {
+        auto dados = textoParaBits("OLA");
+        auto codificado = adicionarHamming(dados);
+
+        size_t quantidadeBlocos = codificado.size() / 7;
+
+        for (size_t bloco = 0; bloco < quantidadeBlocos; bloco++) {
+            size_t posicaoErro = bloco % 7;
+
+            codificado[bloco * 7 + posicaoErro] ^= 1;
+        }
+
+        auto recuperados = removerHamming(codificado);
+
+        std::cout << "Erros em blocos diferentes: "
+                  << (recuperados == dados ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 4: quantidade de bits nao multipla de 4
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> dados = {1, 0, 1};
+            adicionarHamming(dados);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Tamanho invalido dos dados: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 5: codigo recebido nao multiplo de 7
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> codigo = {1, 0, 1, 0, 1, 0};
+            removerHamming(codigo);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Codigo incompleto: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 6: bit invalido nos dados
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> dados = {1, 0, 2, 1};
+            adicionarHamming(dados);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Bit invalido nos dados: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 7: bit invalido no codigo recebido
+    {
+        bool rejeitou = false;
+
+        try {
+            std::vector<int> codigo = {1, 0, 1, 0, 2, 0, 1};
+            removerHamming(codigo);
+        } catch (const std::invalid_argument&) {
+            rejeitou = true;
+        }
+
+        std::cout << "Bit invalido no codigo: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -1559,6 +1829,14 @@ int main() {
     testarCasosEspeciaisCRC32();
 
     testarReferenciaCRC32();
+
+    testarHamming74();
+
+    testarCasosEspeciaisHamming74();
+
+    testarMensagemCompletaHamming();
+
+    testarCasosEspeciaisHamming();
 
     return 0;
 }

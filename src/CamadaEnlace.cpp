@@ -360,3 +360,80 @@ bool verificarCRC32(const std::vector<int> &quadro){
     }
     return crcCalculado == crcRecebido;
 }
+
+std::vector<int> codificarHamming74(const std::vector<int> &bits){
+    if(bits.size() != 4){
+        throw std::invalid_argument("Hamming(7,4) exige 4 bits de dados");
+    }
+    for(int bit : bits){
+        if(bit != 0 && bit != 1){
+            throw std::invalid_argument("Os dados devem conter apenas 0 ou 1");
+        }
+    }
+    std::vector<int> codigo(7,0);
+
+    codigo[2] = bits[0];   
+    codigo[4] = bits[1];
+    codigo[5] = bits[2];
+    codigo[6] = bits[3];
+
+    codigo[0] = codigo[2] ^ codigo[4] ^ codigo[6];        
+    codigo[1] = codigo[2] ^ codigo[5] ^ codigo[6];    
+    codigo[3] = codigo[4] ^ codigo[5] ^ codigo[6];    
+
+    return codigo;
+}
+
+std::vector<int> decodificarHamming74(const std::vector<int> &codigo){
+    if(codigo.size() != 7){
+        throw std::invalid_argument("Hamming(7,4) exige 7 bits recebidos");
+    }
+    std::vector<int> corrigido = codigo;
+
+    for(int bit : corrigido){
+        if(bit != 0 && bit != 1){
+            throw std::invalid_argument("Codigo contem bits invalidos");
+        }
+    }
+    int s1 = corrigido[0] ^ corrigido[2] ^ corrigido[4] ^ corrigido[6];
+    int s2 = corrigido[1] ^ corrigido[2] ^ corrigido[5] ^ corrigido[6];
+    int s4 = corrigido[3] ^ corrigido[4] ^ corrigido[5] ^ corrigido[6];
+
+    int posicaoErro = s1 + 2*s2 + 4*s4;
+
+    if(posicaoErro != 0){
+        corrigido[posicaoErro - 1] ^= 1;
+    }
+
+    return {corrigido[2],corrigido[4],corrigido[5],corrigido[6]};
+}
+
+std::vector<int> adicionarHamming(const std::vector<int> &bits){
+    if(bits.size() % 4 != 0){
+        throw std::invalid_argument("A mensagem deve ter tamanho multiplo de 4 bits");
+    }
+    std::vector<int> resultado;
+
+    for(size_t i = 0;i < bits.size();i+=4){
+        std::vector<int> bloco = {bits[i],bits[i+1],bits[i+2],bits[i+3]};
+        auto codificado = codificarHamming74(bloco);
+
+        resultado.insert(resultado.end(),codificado.begin(),codificado.end());
+    }
+    return resultado;
+}
+
+std::vector<int> removerHamming(const std::vector<int> &codigo){
+    if(codigo.size() % 7 != 0){
+        throw std::invalid_argument("O codigo deve ter tamanho multiplo de 7 bits");
+    }
+    std::vector<int> resultado;
+    for(size_t i = 0;i<codigo.size();i+=7){
+        std::vector<int> bloco = {codigo[i],codigo[i+1],codigo[i+2],codigo[i+3],codigo[i+4],codigo[i+5],codigo[i+6]};
+        
+        auto decodificar = decodificarHamming74(bloco);
+
+        resultado.insert(resultado.end(),decodificar.begin(),decodificar.end());
+    }
+    return resultado;
+}
