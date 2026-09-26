@@ -189,3 +189,42 @@ std::vector<int> desenquadrarInsercaoBits(const std::vector<int> &quadro){
     }
     return dados;
 }
+
+std::vector<int> adicionarParidadePar(const std::vector<int> &bits){
+
+    std::vector<int> resultado = bits;
+
+    int quantidadedeUns = 0;
+
+    for(int bit : bits){
+        if(bit != 0 && bit != 1){
+            throw std::invalid_argument("Os dados devem conter apenas bits 0 ou 1");
+        }
+        if(bit == 1){
+            quantidadedeUns++;
+        }
+    }
+    int paridade = quantidadedeUns % 2;
+
+    resultado.push_back(paridade);
+
+    return resultado;
+}
+
+bool verificarParidadePar(const std::vector<int> &bits){
+    if(bits.empty()){
+        return false;
+    }
+
+    int quantidadedeUns = 0;
+
+    for(int bit : bits){
+        if(bit != 0 && bit != 1){
+            return false;
+        }
+        if(bit == 1){
+            quantidadedeUns++;
+        }
+    }
+    return quantidadedeUns % 2 ==0;
+}

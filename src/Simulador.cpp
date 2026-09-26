@@ -668,6 +668,123 @@ void testarCasosEspeciaisInsercaoBits() {
     }
 }
 
+void testarParidadePar() {
+    std::vector<int> dados = {
+        1, 0, 1, 1, 0, 0, 1
+    };
+
+    std::vector<int> transmitidos =
+        adicionarParidadePar(dados);
+
+    std::cout << "\nTeste de paridade par\n";
+
+    std::cout << "Dados originais: ";
+    for (int bit : dados) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nDados com paridade: ";
+    for (int bit : transmitidos) {
+        std::cout << bit;
+    }
+
+    bool valido = verificarParidadePar(transmitidos);
+
+    std::cout << "\nParidade: "
+              << (valido ? "OK" : "ERRO")
+              << std::endl;
+
+    // Simula um erro durante a transmissao
+    transmitidos[0] ^= 1;
+
+    bool validoComErro =
+        verificarParidadePar(transmitidos);
+
+    std::cout << "Erro de um bit: "
+              << (!validoComErro ? "DETECTADO" : "NAO DETECTADO")
+              << std::endl;
+}
+
+void testarCasosEspeciaisParidade() {
+    std::cout << "\nTestes especiais de paridade par\n";
+
+    // TESTE 1: mensagem vazia
+    {
+        std::vector<int> dados;
+
+        auto transmitidos = adicionarParidadePar(dados);
+
+        bool passou =
+            transmitidos.size() == 1 &&
+            transmitidos[0] == 0 &&
+            verificarParidadePar(transmitidos);
+
+        std::cout << "Mensagem vazia: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 2: quantidade impar de bits 1
+    {
+        std::vector<int> dados = {1, 0, 1, 1};
+
+        auto transmitidos = adicionarParidadePar(dados);
+
+        bool passou =
+            transmitidos.back() == 1 &&
+            verificarParidadePar(transmitidos);
+
+        std::cout << "Quantidade impar de bits 1: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 3: erro no proprio bit de paridade
+    {
+        std::vector<int> dados = {1, 0, 1, 0};
+
+        auto transmitidos = adicionarParidadePar(dados);
+
+        transmitidos.back() ^= 1;
+
+        bool detectou =
+            !verificarParidadePar(transmitidos);
+
+        std::cout << "Erro no bit de paridade: "
+                  << (detectou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 4: alteracao de dois bits
+    {
+        std::vector<int> dados = {1, 0, 1, 0};
+
+        auto transmitidos = adicionarParidadePar(dados);
+
+        transmitidos[0] ^= 1;
+        transmitidos[1] ^= 1;
+
+        bool naoDetectou =
+            verificarParidadePar(transmitidos);
+
+        std::cout << "Limitacao com dois erros: "
+                  << (naoDetectou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 5: sequencia recebida sem bits
+    {
+        std::vector<int> recebido;
+
+        bool rejeitou =
+            !verificarParidadePar(recebido);
+
+        std::cout << "Sequencia sem bit de paridade: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -1135,6 +1252,10 @@ int main() {
             << std::endl;
 
     testarCasosEspeciaisInsercaoBits();
+
+    testarParidadePar();
+
+    testarCasosEspeciaisParidade();
 
     return 0;
 }
