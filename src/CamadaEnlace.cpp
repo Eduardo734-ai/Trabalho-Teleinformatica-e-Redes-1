@@ -282,25 +282,6 @@ bool verificarChecksum(const std::vector<int> &bits){
     }
 }
 
-static std::vector<int> calcularRestoCRC32(std::vector<int> bits){
-    const unsigned long long polinomio = 0x104C11DB7ULL;
-
-    std::vector<int> gerador;
-
-    for(int i=32;i>=0;i--){
-        gerador.push_back((polinomio >> i) & 1);
-    }
-
-    for(size_t i = 0;i+32 < bits.size();i++){
-        if(bits[i] == 1){
-            for(int j = 0;j<33;j++){
-                bits[i+j] ^= gerador[j];
-            }
-        }
-    }
-    return std::vector<int>(bits.end() - 32,bits.end());
-}
-
 static unsigned int calcularCRC32IEEE(const std::vector<int> &bits){
     if(bits.size() % 8 != 0){
         throw std::invalid_argument("CRC-32 IEEE exige bytes completos");
@@ -436,4 +417,46 @@ std::vector<int> removerHamming(const std::vector<int> &codigo){
         resultado.insert(resultado.end(),decodificar.begin(),decodificar.end());
     }
     return resultado;
+}
+
+std::vector<int> adicionarParidadeColunas(const std::vector<int> &bits){
+    if(bits.size() % 8 != 0){
+        throw std::invalid_argument("A mensagem deve conter bytes completos");
+    }
+
+    std::vector<int> resultado = bits;
+    std::vector<int> paridade(8,0);
+
+    for(size_t i = 0;i<bits.size();i++){
+        if(bits[i] != 0 && bits[i] != 1){
+            throw std::invalid_argument("Bit invalido");
+        }
+        paridade[i % 8] ^= bits[i]; 
+    }
+
+    resultado.insert(resultado.end(),paridade.begin(),paridade.end());
+
+    return resultado;
+
+}
+
+bool verificarParidadeColunas(const std::vector<int> &quadro){
+    if(quadro.size() < 8 || quadro.size() % 8 != 0){
+        return false;
+    }
+
+    std::vector<int> paridade(8,0);
+
+    for(size_t i = 0;i < quadro.size();i++){
+        if(quadro[i] != 0 && quadro[i] != 1){
+            return false;
+        }
+        paridade[i%8] ^= quadro[i];
+    }
+    for(int bit : paridade){
+        if(bit != 0){
+            return false;
+        }
+    }
+    return true;
 }

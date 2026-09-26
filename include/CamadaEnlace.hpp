@@ -27,4 +27,7 @@ std::vector<int> decodificarHamming74(const std::vector<int> &codigo);
 std::vector<int> adicionarHamming(const std::vector<int> &bits);
 std::vector<int> removerHamming(const std::vector<int> &codigo);
 
+std::vector<int> adicionarParidadeColunas(const std::vector<int> &bits);
+bool verificarParidadeColunas(const std::vector<int> &quadro);
+
 #endif

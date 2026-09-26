@@ -1348,6 +1348,128 @@ void testarCasosEspeciaisHamming() {
     }
 }
 
+void testarParidadeColunas() {
+    std::cout << "\nTeste de paridade por colunas\n";
+
+    auto dados = textoParaBits("OLA");
+
+    auto quadro = adicionarParidadeColunas(dados);
+
+    std::cout << "Bits originais: "
+              << dados.size() << "\n";
+
+    std::cout << "Bits transmitidos: "
+              << quadro.size() << "\n";
+
+    std::cout << "Sem erro: "
+              << (verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+              << "\n";
+
+    // Simula a alteracao de um bit.
+    quadro[3] ^= 1;
+
+    std::cout << "Erro detectado: "
+              << (!verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+              << std::endl;
+}
+
+void testarCasosEspeciaisParidadeColunas() {
+    std::cout << "\nTestes especiais de paridade por colunas\n";
+
+    // TESTE 1: mensagem vazia
+    {
+        std::vector<int> dados;
+
+        auto quadro = adicionarParidadeColunas(dados);
+
+        bool passou = quadro.size() == 8 &&
+                      verificarParidadeColunas(quadro);
+
+        std::cout << "Mensagem vazia: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 2: erro em um bit dos dados
+    {
+        auto dados = textoParaBits("OLA");
+        auto quadro = adicionarParidadeColunas(dados);
+
+        quadro[5] ^= 1;
+
+        std::cout << "Erro nos dados: "
+                  << (!verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 3: erro em um bit da paridade
+    {
+        auto dados = textoParaBits("OLA");
+        auto quadro = adicionarParidadeColunas(dados);
+
+        quadro[quadro.size() - 1] ^= 1;
+
+        std::cout << "Erro na paridade: "
+                  << (!verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 4: dois erros em colunas diferentes
+    {
+        auto dados = textoParaBits("OLA");
+        auto quadro = adicionarParidadeColunas(dados);
+
+        quadro[0] ^= 1;
+        quadro[1] ^= 1;
+
+        std::cout << "Erros em colunas diferentes: "
+                  << (!verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 5: dois erros na mesma coluna
+    {
+        auto dados = textoParaBits("OLA");
+        auto quadro = adicionarParidadeColunas(dados);
+
+        quadro[0] ^= 1;
+        quadro[8] ^= 1;
+
+        std::cout << "Limitacao: dois erros na mesma coluna: "
+                  << (verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 6: quadro incompleto
+    {
+        std::vector<int> quadro = {1, 0, 1, 0};
+
+        std::cout << "Quadro incompleto: "
+                  << (!verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 7: valor de bit invalido
+    {
+        auto dados = textoParaBits("OLA");
+        auto quadro = adicionarParidadeColunas(dados);
+
+        quadro[3] = 2;
+
+        std::cout << "Bit invalido: "
+                  << (!verificarParidadeColunas(quadro)
+                      ? "OK" : "ERRO")
+                  << std::endl;
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -1837,6 +1959,10 @@ int main() {
     testarMensagemCompletaHamming();
 
     testarCasosEspeciaisHamming();
+
+    testarParidadeColunas();
+
+    testarCasosEspeciaisParidadeColunas();
 
     return 0;
 }
