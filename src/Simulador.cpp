@@ -1,11 +1,15 @@
+
 #include <iostream>
 #include <string>
 #include <vector>
 #include <stdexcept>
+#include <cstddef>
 
 #include "Aplicacao.hpp"
 #include "CamadaFisica.hpp"
 #include "CamadaEnlace.hpp"
+
+// TIPOS DE ENQUADRAMENTO
 
 enum class TipoEnquadramento {
     CONTAGEM,
@@ -13,20 +17,27 @@ enum class TipoEnquadramento {
     INSERCAO_BITS
 };
 
+// TIPOS DE CONTROLE DE ERROS
+
 enum class TipoControleErros {
     NENHUM,
     CRC32,
     HAMMING
 };
 
+// TIPOS DE MODULACAO
+
 enum class TipoModulacao {
     NRZ_POLAR,
     MANCHESTER,
     BIPOLAR,
     ASK,
-    FSK
+    FSK,
+    PSK8,
+    QAM32
 };
 
+// TRANSMISSAO COMPLETA
 
 std::string transmitirMensagem(
     const std::string& mensagem,
@@ -36,9 +47,11 @@ std::string transmitirMensagem(
     double mediaRuido,
     double desvioRuido
 ) {
-    // TRANSMISSOR
+    // 1. APLICACAO TRANSMISSORA
 
-    auto bits = textoParaBits(mensagem);
+    std::vector<int> bits = textoParaBits(mensagem);
+
+    // 2. CONTROLE DE ERROS
 
     if (controle == TipoControleErros::CRC32) {
         bits = adicionarCRC32(bits);
@@ -47,85 +60,164 @@ std::string transmitirMensagem(
         bits = adicionarHamming(bits);
     }
 
+    // 3. ENQUADRAMENTO
+
     if (enquadramento == TipoEnquadramento::CONTAGEM) {
         bits = enquadrarContagem(bits);
     }
-    else if (enquadramento ==
-             TipoEnquadramento::INSERCAO_BYTES) {
+    else if (
+        enquadramento == TipoEnquadramento::INSERCAO_BYTES
+    ) {
         bits = enquadrarInsercaoBytes(bits);
     }
     else {
         bits = enquadrarInsercaoBits(bits);
     }
 
-    // CAMADA FISICA: CODIFICACAO
+    // 4. GUARDA O TAMANHO ORIGINAL DO QUADRO
+
+    // Precisamos desse tamanho para retirar os zeros
+    // acrescentados pela 8PSK e pela 32-QAM.
+
+    const std::size_t tamanhoQuadro = bits.size();
+
+    // 5. PREENCHIMENTO DOS ULTIMOS SIMBOLOS
+
+    // A 8PSK trabalha com grupos de 3 bits.
+    // A 32-QAM trabalha com grupos de 5 bits.
+
+    if (modulacao == TipoModulacao::PSK8) {
+        while (bits.size() % 3 != 0) {
+            bits.push_back(0);
+        }
+    }
+    else if (modulacao == TipoModulacao::QAM32) {
+        while (bits.size() % 5 != 0) {
+            bits.push_back(0);
+        }
+    }
+
+    // 6. CODIFICACAO OU MODULACAO
 
     std::vector<double> sinal;
 
-    if (modulacao == TipoModulacao::NRZ_POLAR) {
-        sinal = codificarNRZPolar(bits);
-    }
-    else if (modulacao == TipoModulacao::MANCHESTER) {
-        sinal = codificarManchester(bits);
-    }
-    else if (modulacao == TipoModulacao::BIPOLAR) {
-        sinal = codificarBipolar(bits);
-    }
-    else if (modulacao == TipoModulacao::ASK) {
-        sinal = modularASK(bits);
-    }
-    else if (modulacao == TipoModulacao::FSK) {
-        sinal = modularFSK(bits);
+    switch (modulacao) {
+        case TipoModulacao::NRZ_POLAR:
+            sinal = codificarNRZPolar(bits);
+            break;
+
+        case TipoModulacao::MANCHESTER:
+            sinal = codificarManchester(bits);
+            break;
+
+        case TipoModulacao::BIPOLAR:
+            sinal = codificarBipolar(bits);
+            break;
+
+        case TipoModulacao::ASK:
+            sinal = modularASK(bits);
+            break;
+
+        case TipoModulacao::FSK:
+            sinal = modularFSK(bits);
+            break;
+
+        case TipoModulacao::PSK8:
+            sinal = modular8PSK(bits);
+            break;
+
+        case TipoModulacao::QAM32:
+            sinal = modular32QAM(bits);
+            break;
     }
 
-    // CANAL DE COMUNICACAO
+    // 7. CANAL DE COMUNICACAO
 
-    auto sinalRecebido = adicionarRuidoAWGN(
-        sinal,
-        mediaRuido,
-        desvioRuido
-    );
+    std::vector<double> sinalRecebido =
+        adicionarRuidoAWGN(
+            sinal,
+            mediaRuido,
+            desvioRuido
+        );
 
-    // CAMADA FISICA: DECODIFICACAO
+    // 8. DECODIFICACAO OU DEMODULACAO
 
     std::vector<int> bitsRecebidos;
 
-    if (modulacao == TipoModulacao::NRZ_POLAR) {
-        bitsRecebidos = decodificarNRZPolar(sinalRecebido);
-    }
-    else if (modulacao == TipoModulacao::MANCHESTER) {
-        bitsRecebidos = decodificarManchester(sinalRecebido);
-    }
-    else if (modulacao == TipoModulacao::BIPOLAR) {
-        bitsRecebidos = decodificarBipolar(sinalRecebido);
-    }
-    else if (modulacao == TipoModulacao::ASK) {
-        bitsRecebidos = demodularASK(sinalRecebido);
-    }
-    else if (modulacao == TipoModulacao::FSK) {
-        bitsRecebidos = demodularFSK(sinalRecebido);
+    switch (modulacao) {
+        case TipoModulacao::NRZ_POLAR:
+            bitsRecebidos =
+                decodificarNRZPolar(sinalRecebido);
+            break;
+
+        case TipoModulacao::MANCHESTER:
+            bitsRecebidos =
+                decodificarManchester(sinalRecebido);
+            break;
+
+        case TipoModulacao::BIPOLAR:
+            bitsRecebidos =
+                decodificarBipolar(sinalRecebido);
+            break;
+
+        case TipoModulacao::ASK:
+            bitsRecebidos =
+                demodularASK(sinalRecebido);
+            break;
+
+        case TipoModulacao::FSK:
+            bitsRecebidos =
+                demodularFSK(sinalRecebido);
+            break;
+
+        case TipoModulacao::PSK8:
+            bitsRecebidos =
+                demodular8PSK(sinalRecebido);
+            break;
+
+        case TipoModulacao::QAM32:
+            bitsRecebidos =
+                demodular32QAM(sinalRecebido);
+            break;
     }
 
-    // RECEPTOR: DESENQUADRAMENTO
+    // 9. VERIFICA O TAMANHO RECEBIDO
+
+    if (bitsRecebidos.size() < tamanhoQuadro) {
+        throw std::runtime_error(
+            "Quadro incompleto: enviados " +
+            std::to_string(tamanhoQuadro) +
+            " bits, recebidos " +
+            std::to_string(bitsRecebidos.size()) +
+            " bits, sinal com " +
+            std::to_string(sinal.size()) +
+            " amostras"
+        );
+    }
+
+    // Retira os zeros de preenchimento da 8PSK
+    // e da 32-QAM antes do desenquadramento.
+
+    bitsRecebidos.resize(tamanhoQuadro);
+
+    // 10. DESENQUADRAMENTO
 
     if (enquadramento == TipoEnquadramento::CONTAGEM) {
-        bitsRecebidos = desenquadrarContagem(
-            bitsRecebidos
-        );
+        bitsRecebidos =
+            desenquadrarContagem(bitsRecebidos);
     }
-    else if (enquadramento ==
-             TipoEnquadramento::INSERCAO_BYTES) {
-        bitsRecebidos = desenquadrarInsercaoBytes(
-            bitsRecebidos
-        );
+    else if (
+        enquadramento == TipoEnquadramento::INSERCAO_BYTES
+    ) {
+        bitsRecebidos =
+            desenquadrarInsercaoBytes(bitsRecebidos);
     }
     else {
-        bitsRecebidos = desenquadrarInsercaoBits(
-            bitsRecebidos
-        );
+        bitsRecebidos =
+            desenquadrarInsercaoBits(bitsRecebidos);
     }
 
-    // RECEPTOR: CONTROLE DE ERROS
+    // 11. VERIFICACAO OU CORRECAO DE ERROS
 
     if (controle == TipoControleErros::CRC32) {
         if (!verificarCRC32(bitsRecebidos)) {
@@ -134,30 +226,36 @@ std::string transmitirMensagem(
             );
         }
 
+        // Remove os 32 bits de verificacao.
+
         bitsRecebidos.resize(
             bitsRecebidos.size() - 32
         );
     }
     else if (controle == TipoControleErros::HAMMING) {
-        bitsRecebidos = removerHamming(
-            bitsRecebidos
-        );
+        bitsRecebidos =
+            removerHamming(bitsRecebidos);
     }
+
+    // 12. APLICACAO RECEPTORA
 
     return bitsParaTexto(bitsRecebidos);
 }
 
-
+// TESTES DA TRANSMISSAO CONFIGURAVEL
 
 void testarTransmissaoConfiguravel() {
-    std::cout << "\n=== TRANSMISSAO CONFIGURAVEL ===\n";
+    std::cout
+        << "\n=== TRANSMISSAO CONFIGURAVEL ===\n";
 
     const TipoModulacao modulacoes[] = {
-    TipoModulacao::NRZ_POLAR,
-    TipoModulacao::MANCHESTER,
-    TipoModulacao::BIPOLAR,
-    TipoModulacao::ASK,
-    TipoModulacao::FSK
+        TipoModulacao::NRZ_POLAR,
+        TipoModulacao::MANCHESTER,
+        TipoModulacao::BIPOLAR,
+        TipoModulacao::ASK,
+        TipoModulacao::FSK,
+        TipoModulacao::PSK8,
+        TipoModulacao::QAM32
     };
 
     const char* nomes[] = {
@@ -165,75 +263,99 @@ void testarTransmissaoConfiguravel() {
         "Manchester",
         "Bipolar",
         "ASK",
-        "FSK"
+        "FSK",
+        "8PSK",
+        "32-QAM"
     };
 
-    for (int i = 0; i < 5; i++) {
-        std::cout << "\nModulacao: "
-                  << nomes[i] << "\n";
+    const TipoEnquadramento enquadramentos[] = {
+        TipoEnquadramento::CONTAGEM,
+        TipoEnquadramento::INSERCAO_BYTES,
+        TipoEnquadramento::INSERCAO_BITS
+    };
 
-        // Contagem sem controle de erros
-        {
-            auto recebida = transmitirMensagem(
-                "OLA",
-                TipoEnquadramento::CONTAGEM,
-                TipoControleErros::NENHUM,
-                modulacoes[i],
-                0.0,
-                0.0
-            );
+    const TipoControleErros controles[] = {
+        TipoControleErros::NENHUM,
+        TipoControleErros::CRC32,
+        TipoControleErros::HAMMING
+    };
 
-            std::cout << "Contagem: "
-                      << (recebida == "OLA"
-                              ? "OK" : "ERRO")
-                      << "\n";
-        }
+    const char* nomesTestes[] = {
+        "Contagem",
+        "CRC-32",
+        "Hamming"
+    };
 
-        // Insercao de bytes com CRC-32
-        {
-            auto recebida = transmitirMensagem(
-                "OLA",
-                TipoEnquadramento::INSERCAO_BYTES,
-                TipoControleErros::CRC32,
-                modulacoes[i],
-                0.0,
-                0.0
-            );
+    int aprovados = 0;
+    int reprovados = 0;
 
-            std::cout << "CRC-32: "
-                      << (recebida == "OLA"
-                              ? "OK" : "ERRO")
-                      << "\n";
-        }
+    // Testa as sete modulacoes.
 
-        // Insercao de bits com Hamming
-        {
-            auto recebida = transmitirMensagem(
-                "OLA",
-                TipoEnquadramento::INSERCAO_BITS,
-                TipoControleErros::HAMMING,
-                modulacoes[i],
-                0.0,
-                0.0
-            );
+    for (int i = 0; i < 7; i++) {
+        std::cout
+            << "\nModulacao: "
+            << nomes[i]
+            << "\n";
 
-            std::cout << "Hamming: "
-                      << (recebida == "OLA"
-                              ? "OK" : "ERRO")
-                      << "\n";
+        // Executa tres configuracoes para cada modulacao.
+
+        for (int j = 0; j < 3; j++) {
+            try {
+                std::string recebida =
+                    transmitirMensagem(
+                        "OLA",
+                        enquadramentos[j],
+                        controles[j],
+                        modulacoes[i],
+                        0.0,
+                        0.0
+                    );
+
+                if (recebida == "OLA") {
+                    std::cout
+                        << nomesTestes[j]
+                        << ": OK\n";
+
+                    aprovados++;
+                }
+                else {
+                    std::cout
+                        << nomesTestes[j]
+                        << ": ERRO - mensagem recebida: "
+                        << recebida
+                        << "\n";
+
+                    reprovados++;
+                }
+            }
+            catch (const std::exception& erro) {
+                std::cout
+                    << nomesTestes[j]
+                    << ": ERRO - "
+                    << erro.what()
+                    << "\n";
+
+                reprovados++;
+            }
         }
     }
+
+    // RESULTADO FINAL
+
+    std::cout
+        << "\n=== RESULTADO FINAL ===\n"
+        << "Testes aprovados: "
+        << aprovados
+        << "\n"
+        << "Testes reprovados: "
+        << reprovados
+        << "\n";
 }
 
+// PROGRAMA PRINCIPAL
 
 int main() {
-    try {
-        testarTransmissaoConfiguravel();
-    }
-    catch (const std::exception& erro) {
-        std::cerr << "Erro: " << erro.what() << '\n';
-        return 1;
-    }
+    testarTransmissaoConfiguravel();
 
     return 0;
 }
