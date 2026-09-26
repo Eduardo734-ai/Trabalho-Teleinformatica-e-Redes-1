@@ -124,3 +124,68 @@ std::vector<int> desenquadrarInsercaoBytes(const std::vector<int> &quadro){
     }
     return dados;
 }
+
+std::vector<int> enquadrarInsercaoBits(const std::vector<int> &bits){
+    const std::vector<int> FLAG = {0,1,1,1,1,1,1,0};
+
+    std::vector<int> quadro = FLAG;
+
+    int unsConsecutivos = 0;
+
+    for(int bit:bits){
+        quadro.push_back(bit);
+
+        if(bit == 1){
+            unsConsecutivos++;
+
+            if(unsConsecutivos == 5){
+                quadro.push_back(0);
+                unsConsecutivos = 0;
+            }
+        }else{
+            unsConsecutivos = 0;
+        }
+    }
+    quadro.insert(quadro.end(),FLAG.begin(),FLAG.end());
+
+    return quadro;
+}
+
+std::vector<int> desenquadrarInsercaoBits(const std::vector<int> &quadro){
+    const std::vector<int> FLAG = {0,1,1,1,1,1,1,0};
+
+    if(quadro.size() < 16){
+        throw std::invalid_argument("Quadro incompleto");
+    }
+
+    for(int i=0;i<8;i++){
+        if(quadro[i] != FLAG[i] || quadro[quadro.size()-8+i] != FLAG[i]){
+            throw std::invalid_argument("Flags invalidas");
+        }
+    }
+    
+    std::vector<int> dados;
+    int unsConsecutivos = 0;
+
+    for(size_t i=8;i<quadro.size() - 8;i++){
+        int bit = quadro[i];
+
+        dados.push_back(bit);
+
+        if(bit == 1){
+            unsConsecutivos++;
+
+            if(unsConsecutivos == 5){
+                i++;
+
+                if(i >= quadro.size() - 8 || quadro[i] != 0){
+                    throw std::invalid_argument("Insercao de bits invalida");
+                }
+                unsConsecutivos = 0;
+            }
+        }else{
+            unsConsecutivos = 0;
+        }
+    }
+    return dados;
+}

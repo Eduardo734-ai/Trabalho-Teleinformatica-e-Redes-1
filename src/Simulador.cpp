@@ -521,7 +521,6 @@ void testarCasosEspeciaisContagem() {
     }
 }
 
-
 void testarCasosEspeciaisInsercaoBytes() {
     const int FLAG = 0x0F;
     const int ESC = 0x1B;
@@ -587,6 +586,84 @@ void testarCasosEspeciaisInsercaoBytes() {
             std::cout << "Escape invalido: ERRO\n";
         } catch (const std::invalid_argument&) {
             std::cout << "Escape invalido: OK\n";
+        }
+    }
+}
+
+void testarCasosEspeciaisInsercaoBits() {
+    std::cout << "\nTestes especiais de insercao de bits\n";
+
+    // Teste 1: mensagem vazia
+    {
+        std::vector<int> dados;
+        auto quadro = enquadrarInsercaoBits(dados);
+        auto recuperados = desenquadrarInsercaoBits(quadro);
+
+        if (quadro.size() == 16 && recuperados.empty()) {
+            std::cout << "Mensagem vazia: OK\n";
+        } else {
+            std::cout << "Mensagem vazia: ERRO\n";
+        }
+    }
+
+    // Teste 2: dez bits 1 consecutivos
+    {
+        std::vector<int> dados(10, 1);
+
+        auto quadro = enquadrarInsercaoBits(dados);
+        auto recuperados = desenquadrarInsercaoBits(quadro);
+
+        // Dez bits 1 exigem dois zeros inseridos
+        if (quadro.size() == 28 && recuperados == dados) {
+            std::cout << "Dez bits consecutivos: OK\n";
+        } else {
+            std::cout << "Dez bits consecutivos: ERRO\n";
+        }
+    }
+
+    // Teste 3: FLAG inicial corrompida
+    {
+        try {
+            std::vector<int> dados = {1, 0, 1, 0};
+            auto quadro = enquadrarInsercaoBits(dados);
+
+            quadro[0] = 1;
+
+            desenquadrarInsercaoBits(quadro);
+
+            std::cout << "FLAG corrompida: ERRO\n";
+        } catch (const std::invalid_argument&) {
+            std::cout << "FLAG corrompida: OK\n";
+        }
+    }
+
+    // Teste 4: zero inserido incorretamente
+    {
+        try {
+            std::vector<int> dados = {1, 1, 1, 1, 1, 0};
+            auto quadro = enquadrarInsercaoBits(dados);
+
+            // Posicao 13: zero inserido apos cinco bits 1
+            quadro[13] = 1;
+
+            desenquadrarInsercaoBits(quadro);
+
+            std::cout << "Zero inserido corrompido: ERRO\n";
+        } catch (const std::invalid_argument&) {
+            std::cout << "Zero inserido corrompido: OK\n";
+        }
+    }
+
+    // Teste 5: quadro incompleto
+    {
+        try {
+            std::vector<int> quadro = {0, 1, 1, 1, 1};
+
+            desenquadrarInsercaoBits(quadro);
+
+            std::cout << "Quadro incompleto: ERRO\n";
+        } catch (const std::invalid_argument&) {
+            std::cout << "Quadro incompleto: OK\n";
         }
     }
 }
@@ -1023,6 +1100,41 @@ int main() {
     }
 
     testarCasosEspeciaisInsercaoBytes();
+
+
+    std::vector<int> dadosBitStuffing = {
+        0, 1, 1, 1, 1, 1, 1, 0
+    };
+
+    std::vector<int> quadroBitStuffing =
+        enquadrarInsercaoBits(dadosBitStuffing);
+
+    std::vector<int> recuperadosBitStuffing =
+        desenquadrarInsercaoBits(quadroBitStuffing);
+
+    std::cout << "\nTeste de insercao de bits\n";
+
+    std::cout << "Dados originais: ";
+    for (int bit : dadosBitStuffing) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nQuadro transmitido: ";
+    for (int bit : quadroBitStuffing) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nDados recuperados: ";
+    for (int bit : recuperadosBitStuffing) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nTeste: "
+            << (dadosBitStuffing == recuperadosBitStuffing
+                ? "OK" : "ERRO")
+            << std::endl;
+
+    testarCasosEspeciaisInsercaoBits();
 
     return 0;
 }

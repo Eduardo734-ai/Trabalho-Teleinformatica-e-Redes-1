@@ -9,6 +9,9 @@ std::vector<int> desenquadrarContagem(const std::vector<int> &quadro);
 std::vector<int> enquadrarInsercaoBytes(const std::vector<int> &bits);
 std::vector<int> desenquadrarInsercaoBytes(const std::vector<int> &quadro);
 
+std::vector<int> enquadrarInsercaoBits(const std::vector<int> &bits);
+std::vector<int> desenquadrarInsercaoBits(const std::vector<int> &quadro);
+
 
 
 #endif
