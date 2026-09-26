@@ -18,10 +18,21 @@ enum class TipoControleErros {
     CRC32,
     HAMMING
 };
+
+enum class TipoModulacao {
+    NRZ_POLAR,
+    MANCHESTER,
+    BIPOLAR,
+    ASK,
+    FSK
+};
+
+
 std::string transmitirMensagem(
     const std::string& mensagem,
     TipoEnquadramento enquadramento,
     TipoControleErros controle,
+    TipoModulacao modulacao,
     double mediaRuido,
     double desvioRuido
 ) {
@@ -29,7 +40,6 @@ std::string transmitirMensagem(
 
     auto bits = textoParaBits(mensagem);
 
-    // Aplica o controle de erros.
     if (controle == TipoControleErros::CRC32) {
         bits = adicionarCRC32(bits);
     }
@@ -37,7 +47,6 @@ std::string transmitirMensagem(
         bits = adicionarHamming(bits);
     }
 
-    // Aplica o enquadramento escolhido.
     if (enquadramento == TipoEnquadramento::CONTAGEM) {
         bits = enquadrarContagem(bits);
     }
@@ -49,9 +58,27 @@ std::string transmitirMensagem(
         bits = enquadrarInsercaoBits(bits);
     }
 
-    // CAMADA FISICA E CANAL
+    // CAMADA FISICA: CODIFICACAO
 
-    auto sinal = codificarNRZPolar(bits);
+    std::vector<double> sinal;
+
+    if (modulacao == TipoModulacao::NRZ_POLAR) {
+        sinal = codificarNRZPolar(bits);
+    }
+    else if (modulacao == TipoModulacao::MANCHESTER) {
+        sinal = codificarManchester(bits);
+    }
+    else if (modulacao == TipoModulacao::BIPOLAR) {
+        sinal = codificarBipolar(bits);
+    }
+    else if (modulacao == TipoModulacao::ASK) {
+        sinal = modularASK(bits);
+    }
+    else if (modulacao == TipoModulacao::FSK) {
+        sinal = modularFSK(bits);
+    }
+
+    // CANAL DE COMUNICACAO
 
     auto sinalRecebido = adicionarRuidoAWGN(
         sinal,
@@ -59,13 +86,28 @@ std::string transmitirMensagem(
         desvioRuido
     );
 
-    auto bitsRecebidos = decodificarNRZPolar(
-        sinalRecebido
-    );
+    // CAMADA FISICA: DECODIFICACAO
 
-    // RECEPTOR
+    std::vector<int> bitsRecebidos;
 
-    // Retira o enquadramento.
+    if (modulacao == TipoModulacao::NRZ_POLAR) {
+        bitsRecebidos = decodificarNRZPolar(sinalRecebido);
+    }
+    else if (modulacao == TipoModulacao::MANCHESTER) {
+        bitsRecebidos = decodificarManchester(sinalRecebido);
+    }
+    else if (modulacao == TipoModulacao::BIPOLAR) {
+        bitsRecebidos = decodificarBipolar(sinalRecebido);
+    }
+    else if (modulacao == TipoModulacao::ASK) {
+        bitsRecebidos = demodularASK(sinalRecebido);
+    }
+    else if (modulacao == TipoModulacao::FSK) {
+        bitsRecebidos = demodularFSK(sinalRecebido);
+    }
+
+    // RECEPTOR: DESENQUADRAMENTO
+
     if (enquadramento == TipoEnquadramento::CONTAGEM) {
         bitsRecebidos = desenquadrarContagem(
             bitsRecebidos
@@ -83,7 +125,8 @@ std::string transmitirMensagem(
         );
     }
 
-    // Verifica ou corrige os erros.
+    // RECEPTOR: CONTROLE DE ERROS
+
     if (controle == TipoControleErros::CRC32) {
         if (!verificarCRC32(bitsRecebidos)) {
             throw std::runtime_error(
@@ -91,7 +134,6 @@ std::string transmitirMensagem(
             );
         }
 
-        // Remove os 32 bits de verificacao.
         bitsRecebidos.resize(
             bitsRecebidos.size() - 32
         );
@@ -106,52 +148,80 @@ std::string transmitirMensagem(
 }
 
 
+
 void testarTransmissaoConfiguravel() {
     std::cout << "\n=== TRANSMISSAO CONFIGURAVEL ===\n";
 
-    // TESTE 1: contagem, sem controle de erros
-    {
-        auto recebida = transmitirMensagem(
-            "OLA",
-            TipoEnquadramento::CONTAGEM,
-            TipoControleErros::NENHUM,
-            0.0,
-            0.0
-        );
+    const TipoModulacao modulacoes[] = {
+    TipoModulacao::NRZ_POLAR,
+    TipoModulacao::MANCHESTER,
+    TipoModulacao::BIPOLAR,
+    TipoModulacao::ASK,
+    TipoModulacao::FSK
+    };
 
-        std::cout << "Contagem sem controle: "
-                  << (recebida == "OLA" ? "OK" : "ERRO")
-                  << "\n";
-    }
+    const char* nomes[] = {
+        "NRZ-Polar",
+        "Manchester",
+        "Bipolar",
+        "ASK",
+        "FSK"
+    };
 
-    // TESTE 2: insercao de bytes com CRC-32
-    {
-        auto recebida = transmitirMensagem(
-            "OLA",
-            TipoEnquadramento::INSERCAO_BYTES,
-            TipoControleErros::CRC32,
-            0.0,
-            0.0
-        );
+    for (int i = 0; i < 5; i++) {
+        std::cout << "\nModulacao: "
+                  << nomes[i] << "\n";
 
-        std::cout << "Insercao de bytes com CRC: "
-                  << (recebida == "OLA" ? "OK" : "ERRO")
-                  << "\n";
-    }
+        // Contagem sem controle de erros
+        {
+            auto recebida = transmitirMensagem(
+                "OLA",
+                TipoEnquadramento::CONTAGEM,
+                TipoControleErros::NENHUM,
+                modulacoes[i],
+                0.0,
+                0.0
+            );
 
-    // TESTE 3: insercao de bits com Hamming
-    {
-        auto recebida = transmitirMensagem(
-            "OLA",
-            TipoEnquadramento::INSERCAO_BITS,
-            TipoControleErros::HAMMING,
-            0.0,
-            0.0
-        );
+            std::cout << "Contagem: "
+                      << (recebida == "OLA"
+                              ? "OK" : "ERRO")
+                      << "\n";
+        }
 
-        std::cout << "Insercao de bits com Hamming: "
-                  << (recebida == "OLA" ? "OK" : "ERRO")
-                  << "\n";
+        // Insercao de bytes com CRC-32
+        {
+            auto recebida = transmitirMensagem(
+                "OLA",
+                TipoEnquadramento::INSERCAO_BYTES,
+                TipoControleErros::CRC32,
+                modulacoes[i],
+                0.0,
+                0.0
+            );
+
+            std::cout << "CRC-32: "
+                      << (recebida == "OLA"
+                              ? "OK" : "ERRO")
+                      << "\n";
+        }
+
+        // Insercao de bits com Hamming
+        {
+            auto recebida = transmitirMensagem(
+                "OLA",
+                TipoEnquadramento::INSERCAO_BITS,
+                TipoControleErros::HAMMING,
+                modulacoes[i],
+                0.0,
+                0.0
+            );
+
+            std::cout << "Hamming: "
+                      << (recebida == "OLA"
+                              ? "OK" : "ERRO")
+                      << "\n";
+        }
     }
 }
 
