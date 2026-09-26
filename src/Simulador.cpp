@@ -7,6 +7,18 @@
 #include "CamadaFisica.hpp"
 #include "CamadaEnlace.hpp"
 
+enum class TipoEnquadramento {
+    CONTAGEM,
+    INSERCAO_BYTES,
+    INSERCAO_BITS
+};
+
+enum class TipoControleErros {
+    NENHUM,
+    CRC32,
+    HAMMING
+};
+
 void testarMensagem(const std::string& mensagem) {
     std::vector<int> bits = textoParaBits(mensagem);
     std::string mensagemRecebida = bitsParaTexto(bits);
@@ -1470,6 +1482,324 @@ void testarCasosEspeciaisParidadeColunas() {
     }
 }
 
+void testarTransmissaoIntegrada() {
+    std::cout << "\n=== TRANSMISSAO INTEGRADA ===\n";
+
+    // 1. Aplicacao transmissora
+    std::string mensagem = "OLA";
+
+    std::cout << "Mensagem enviada: "
+              << mensagem << "\n";
+
+    // 2. Conversao de texto para bits
+    auto bits = textoParaBits(mensagem);
+
+    std::cout << "Bits da mensagem: "
+              << bits.size() << "\n";
+
+    // 3. Camada de enlace: enquadramento
+    auto quadro = enquadrarContagem(bits);
+
+    std::cout << "Bits do quadro: "
+              << quadro.size() << "\n";
+
+    // 4. Camada fisica: modulacao NRZ-Polar
+    auto sinal = codificarNRZPolar(quadro);
+
+    // 5. Canal sem ruido
+    auto sinalRecebido = adicionarRuidoAWGN(
+        sinal,
+        0.0,
+        0.0
+    );
+
+    // 6. Camada fisica: demodulacao
+    auto quadroRecebido = decodificarNRZPolar(
+    sinalRecebido
+    );
+
+    // 7. Camada de enlace: desenquadramento
+    auto bitsRecebidos = desenquadrarContagem(
+        quadroRecebido
+    );
+
+    // 8. Aplicacao receptora
+    auto mensagemRecebida = bitsParaTexto(
+        bitsRecebidos
+    );
+
+    std::cout << "Mensagem recebida: "
+              << mensagemRecebida << "\n";
+
+    std::cout << "Transmissao: "
+              << (mensagemRecebida == mensagem
+                      ? "OK" : "ERRO")
+              << std::endl;
+}
+
+void testarTransmissaoIntegradaCRC32() {
+    std::cout << "\n=== TRANSMISSAO COM CRC-32 ===\n";
+
+    std::string mensagem = "OLA";
+
+    // TRANSMISSOR
+
+    auto bits = textoParaBits(mensagem);
+
+    // Acrescenta os 32 bits de verificacao.
+    auto dadosComCRC = adicionarCRC32(bits);
+
+    // Acrescenta o cabecalho de enquadramento.
+    auto quadro = enquadrarContagem(dadosComCRC);
+
+    // Converte os bits em sinal eletrico.
+    auto sinal = codificarNRZPolar(quadro);
+
+    // Canal sem ruido.
+    auto sinalRecebido = adicionarRuidoAWGN(
+        sinal, 0.0, 0.0
+    );
+
+    // Simula um erro no primeiro bit dos dados.
+    // Os oito primeiros bits pertencem ao cabecalho.
+    //sinalRecebido[8] *= -1;
+
+    // RECEPTOR
+
+    auto quadroRecebido = decodificarNRZPolar(
+        sinalRecebido
+    );
+
+    auto dadosRecebidos = desenquadrarContagem(
+        quadroRecebido
+    );
+
+    // Verifica a integridade dos dados.
+    bool crcValido = verificarCRC32(dadosRecebidos);
+
+    std::cout << "CRC valido: "
+              << (crcValido ? "SIM" : "NAO")
+              << "\n";
+
+    if (crcValido) {
+        // Retira os ultimos 32 bits, que sao o CRC.
+        std::vector<int> bitsRecebidos(
+            dadosRecebidos.begin(),
+            dadosRecebidos.end() - 32
+        );
+
+        auto mensagemRecebida = bitsParaTexto(
+            bitsRecebidos
+        );
+
+        std::cout << "Mensagem recebida: "
+                  << mensagemRecebida << "\n";
+
+        std::cout << "Transmissao: "
+                  << (mensagemRecebida == mensagem
+                          ? "OK" : "ERRO")
+                  << std::endl;
+    } else {
+        std::cout << "Quadro rejeitado: erro detectado\n";
+    }
+}
+
+void testarTransmissaoIntegradaHamming() {
+    std::cout << "\n=== TRANSMISSAO COM HAMMING ===\n";
+
+    std::string mensagem = "OLA";
+
+    // TRANSMISSOR
+
+    auto bits = textoParaBits(mensagem);
+
+    // Aplica Hamming(7,4) em todos os blocos.
+    auto dadosCodificados = adicionarHamming(bits);
+
+    // Enquadramento por contagem exige bytes completos.
+    // Por isso, usamos insercao de bits nesta transmissao.
+    auto quadro = enquadrarInsercaoBits(dadosCodificados);
+
+    // Camada fisica.
+    auto sinal = codificarNRZPolar(quadro);
+
+    // Canal sem ruido.
+    auto sinalRecebido = adicionarRuidoAWGN(
+        sinal, 0.0, 0.0
+    );
+
+    // Simula um erro no primeiro bloco Hamming.
+    // Os primeiros oito bits sao a FLAG inicial.
+    sinalRecebido[10] *= -1;
+
+    // RECEPTOR
+
+    auto quadroRecebido = decodificarNRZPolar(
+        sinalRecebido
+    );
+
+    auto dadosRecebidos = desenquadrarInsercaoBits(
+        quadroRecebido
+    );
+
+    // Corrige um erro por bloco.
+    auto bitsRecuperados = removerHamming(
+        dadosRecebidos
+    );
+
+    auto mensagemRecebida = bitsParaTexto(
+        bitsRecuperados
+    );
+
+    std::cout << "Mensagem enviada: "
+              << mensagem << "\n";
+
+    std::cout << "Mensagem recebida: "
+              << mensagemRecebida << "\n";
+
+    std::cout << "Correcao: "
+              << (mensagemRecebida == mensagem
+                      ? "OK" : "ERRO")
+              << std::endl;
+}
+
+std::string transmitirMensagem(
+    const std::string& mensagem,
+    TipoEnquadramento enquadramento,
+    TipoControleErros controle,
+    double mediaRuido,
+    double desvioRuido
+) {
+    // TRANSMISSOR
+
+    auto bits = textoParaBits(mensagem);
+
+    // Aplica o controle de erros.
+    if (controle == TipoControleErros::CRC32) {
+        bits = adicionarCRC32(bits);
+    }
+    else if (controle == TipoControleErros::HAMMING) {
+        bits = adicionarHamming(bits);
+    }
+
+    // Aplica o enquadramento escolhido.
+    if (enquadramento == TipoEnquadramento::CONTAGEM) {
+        bits = enquadrarContagem(bits);
+    }
+    else if (enquadramento ==
+             TipoEnquadramento::INSERCAO_BYTES) {
+        bits = enquadrarInsercaoBytes(bits);
+    }
+    else {
+        bits = enquadrarInsercaoBits(bits);
+    }
+
+    // CAMADA FISICA E CANAL
+
+    auto sinal = codificarNRZPolar(bits);
+
+    auto sinalRecebido = adicionarRuidoAWGN(
+        sinal,
+        mediaRuido,
+        desvioRuido
+    );
+
+    auto bitsRecebidos = decodificarNRZPolar(
+        sinalRecebido
+    );
+
+    // RECEPTOR
+
+    // Retira o enquadramento.
+    if (enquadramento == TipoEnquadramento::CONTAGEM) {
+        bitsRecebidos = desenquadrarContagem(
+            bitsRecebidos
+        );
+    }
+    else if (enquadramento ==
+             TipoEnquadramento::INSERCAO_BYTES) {
+        bitsRecebidos = desenquadrarInsercaoBytes(
+            bitsRecebidos
+        );
+    }
+    else {
+        bitsRecebidos = desenquadrarInsercaoBits(
+            bitsRecebidos
+        );
+    }
+
+    // Verifica ou corrige os erros.
+    if (controle == TipoControleErros::CRC32) {
+        if (!verificarCRC32(bitsRecebidos)) {
+            throw std::runtime_error(
+                "CRC-32 detectou erro na transmissao"
+            );
+        }
+
+        // Remove os 32 bits de verificacao.
+        bitsRecebidos.resize(
+            bitsRecebidos.size() - 32
+        );
+    }
+    else if (controle == TipoControleErros::HAMMING) {
+        bitsRecebidos = removerHamming(
+            bitsRecebidos
+        );
+    }
+
+    return bitsParaTexto(bitsRecebidos);
+}
+
+
+void testarTransmissaoConfiguravel() {
+    std::cout << "\n=== TRANSMISSAO CONFIGURAVEL ===\n";
+
+    // TESTE 1: contagem, sem controle de erros
+    {
+        auto recebida = transmitirMensagem(
+            "OLA",
+            TipoEnquadramento::CONTAGEM,
+            TipoControleErros::NENHUM,
+            0.0,
+            0.0
+        );
+
+        std::cout << "Contagem sem controle: "
+                  << (recebida == "OLA" ? "OK" : "ERRO")
+                  << "\n";
+    }
+
+    // TESTE 2: insercao de bytes com CRC-32
+    {
+        auto recebida = transmitirMensagem(
+            "OLA",
+            TipoEnquadramento::INSERCAO_BYTES,
+            TipoControleErros::CRC32,
+            0.0,
+            0.0
+        );
+
+        std::cout << "Insercao de bytes com CRC: "
+                  << (recebida == "OLA" ? "OK" : "ERRO")
+                  << "\n";
+    }
+
+    // TESTE 3: insercao de bits com Hamming
+    {
+        auto recebida = transmitirMensagem(
+            "OLA",
+            TipoEnquadramento::INSERCAO_BITS,
+            TipoControleErros::HAMMING,
+            0.0,
+            0.0
+        );
+
+        std::cout << "Insercao de bits com Hamming: "
+                  << (recebida == "OLA" ? "OK" : "ERRO")
+                  << "\n";
+    }
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -1963,6 +2293,14 @@ int main() {
     testarParidadeColunas();
 
     testarCasosEspeciaisParidadeColunas();
+
+    testarTransmissaoIntegrada();
+
+    testarTransmissaoIntegradaCRC32();
+
+    testarTransmissaoIntegradaHamming();
+
+    testarTransmissaoConfiguravel();
 
     return 0;
 }
