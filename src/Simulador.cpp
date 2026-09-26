@@ -917,6 +917,167 @@ void testarCasosEspeciaisChecksum() {
     }
 }
 
+void testarCRC32() {
+    std::cout << "\nTeste de CRC-32\n";
+
+    std::vector<int> dados = {
+        1, 0, 1, 1, 0, 0, 1, 0,
+        0, 1, 0, 1, 1, 0, 1, 0
+    };
+
+    auto transmitidos = adicionarCRC32(dados);
+
+    bool valido = verificarCRC32(transmitidos);
+
+    std::cout << "Dados originais: ";
+    for (int bit : dados) {
+        std::cout << bit;
+    }
+
+    std::cout << "\nCRC calculado: ";
+    for (size_t i = dados.size();
+         i < transmitidos.size();
+         i++) {
+        std::cout << transmitidos[i];
+    }
+
+    std::cout << "\nVerificacao: "
+              << (valido ? "OK" : "ERRO")
+              << std::endl;
+
+    // Simula um erro durante a transmissao.
+    transmitidos[0] ^= 1;
+
+    bool detectouErro =
+        !verificarCRC32(transmitidos);
+
+    std::cout << "Erro de um bit: "
+              << (detectouErro ? "DETECTADO"
+                               : "NAO DETECTADO")
+              << std::endl;
+}
+
+void testarCasosEspeciaisCRC32() {
+    std::cout << "\nTestes especiais de CRC-32\n";
+
+    // TESTE 1: mensagem vazia
+    {
+        std::vector<int> dados;
+
+        auto transmitidos = adicionarCRC32(dados);
+
+        bool passou =
+            transmitidos.size() == 32 &&
+            verificarCRC32(transmitidos);
+
+        std::cout << "Mensagem vazia: "
+                  << (passou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 2: erro no proprio CRC
+    {
+        std::vector<int> dados = {
+            1, 0, 1, 1, 0, 0, 1, 0
+        };
+
+        auto transmitidos = adicionarCRC32(dados);
+
+        transmitidos.back() ^= 1;
+
+        bool detectou =
+            !verificarCRC32(transmitidos);
+
+        std::cout << "Erro no CRC: "
+                  << (detectou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 3: erros em dois bits
+    {
+        std::vector<int> dados = {
+            1, 0, 1, 1, 0, 0, 1, 0
+        };
+
+        auto transmitidos = adicionarCRC32(dados);
+
+        transmitidos[0] ^= 1;
+        transmitidos[3] ^= 1;
+
+        bool detectou =
+            !verificarCRC32(transmitidos);
+
+        std::cout << "Erro em dois bits: "
+                  << (detectou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 4: quadro incompleto
+    {
+        std::vector<int> quadro = {1, 0, 1};
+
+        bool rejeitou = !verificarCRC32(quadro);
+
+        std::cout << "Quadro incompleto: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+
+    // TESTE 5: valores invalidos
+    {
+        std::vector<int> quadro(32, 0);
+        quadro[5] = 2;
+
+        bool rejeitou = !verificarCRC32(quadro);
+
+        std::cout << "Valores invalidos: "
+                  << (rejeitou ? "OK" : "ERRO")
+                  << std::endl;
+    }
+}
+
+void testarReferenciaCRC32() {
+    std::string texto = "123456789";
+
+    std::vector<int> dados;
+
+    for (unsigned char caractere : texto) {
+        for (int i = 7; i >= 0; i--) {
+            dados.push_back((caractere >> i) & 1);
+        }
+    }
+
+    auto transmitidos = adicionarCRC32(dados);
+
+    unsigned int crc = 0;
+
+    for (size_t i = dados.size();
+         i < transmitidos.size();
+         i++) {
+        crc = (crc << 1) |
+              static_cast<unsigned int>(transmitidos[i]);
+    }
+
+    bool referenciaCorreta = (crc == 0xCBF43926u);
+    bool verificacaoCorreta =
+        verificarCRC32(transmitidos);
+
+    std::cout << "\nReferencia CRC-32 IEEE 802\n";
+
+    std::cout << "CRC calculado: 0x"
+              << std::hex << std::uppercase
+              << crc << std::dec << std::nouppercase
+              << std::endl;
+
+    std::cout << "Referencia: "
+              << (referenciaCorreta ? "OK" : "ERRO")
+              << std::endl;
+
+    std::cout << "Verificacao: "
+              << (verificacaoCorreta ? "OK" : "ERRO")
+              << std::endl;
+}
+
 int main() {
     testarMensagem("OLA");
     testarMensagem("ABC");
@@ -1392,6 +1553,12 @@ int main() {
     testarChecksum();
 
     testarCasosEspeciaisChecksum();
+
+    testarCRC32();
+
+    testarCasosEspeciaisCRC32();
+
+    testarReferenciaCRC32();
 
     return 0;
 }

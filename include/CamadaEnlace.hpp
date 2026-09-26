@@ -18,6 +18,9 @@ bool verificarParidadePar(const std::vector<int> &bits);
 std::vector<int> adicionarChecksum(const std::vector<int> &bits);
 bool verificarChecksum(const std::vector<int> &bits);
 
+std::vector<int> adicionarCRC32(const std::vector<int> &bits);
+bool verificarCRC32(const std::vector<int> &quadro);
+
 
 
 #endif
