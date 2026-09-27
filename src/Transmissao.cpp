@@ -6,8 +6,9 @@
 
 #include <stdexcept>
 #include <vector>
+#include <utility>
 
-std::string transmitirMensagem(
+ResultadoTransmissao transmitirComDetalhes(
     const std::string& mensagem,
     TipoEnquadramento enquadramento,
     TipoControleErros controle,
@@ -207,5 +208,36 @@ std::string transmitirMensagem(
 
     // 12. APLICACAO RECEPTORA
 
-    return bitsParaTexto(bitsRecebidos);
+    ResultadoTransmissao resultado;
+
+    resultado.mensagemRecebida =
+        bitsParaTexto(bitsRecebidos);
+
+    resultado.sinalOriginal = std::move(sinal);
+
+    resultado.sinalRecebido = std::move(sinalRecebido);
+
+    return resultado;
+}
+
+
+std::string transmitirMensagem(
+    const std::string& mensagem,
+    TipoEnquadramento enquadramento,
+    TipoControleErros controle,
+    TipoModulacao modulacao,
+    double mediaRuido,
+    double desvioRuido
+) {
+    ResultadoTransmissao resultado =
+        transmitirComDetalhes(
+            mensagem,
+            enquadramento,
+            controle,
+            modulacao,
+            mediaRuido,
+            desvioRuido
+        );
+
+    return resultado.mensagemRecebida;
 }

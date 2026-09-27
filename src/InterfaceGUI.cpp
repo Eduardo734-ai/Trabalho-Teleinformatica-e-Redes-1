@@ -15,6 +15,8 @@
 #include <sstream>
 #include <vector>
 
+#include <algorithm>
+
 // Estrutura que guarda os componentes da interface.
 struct ComponentesGUI {
     GtkWidget* entradaMensagem;
@@ -24,6 +26,10 @@ struct ComponentesGUI {
     GtkWidget* entradaMedia;
     GtkWidget* entradaDesvio;
     GtkWidget* resultado;
+    GtkWidget* graficoOriginal;
+    GtkWidget* graficoRecebido;
+
+    ResultadoTransmissao ultimaTransmissao;
 };
 
 // Executada quando o usuário clica em Transmitir.
@@ -59,6 +65,74 @@ static std::string formatarBits(const std::vector<int>& bits) {
     }
 
     return saida.str();
+}
+
+static gboolean desenharSinal(
+    GtkWidget* widget,
+    cairo_t* cr,
+    gpointer dados
+) {
+    auto* sinal =
+        static_cast<std::vector<double>*>(dados);
+
+    int largura = gtk_widget_get_allocated_width(widget);
+    int altura = gtk_widget_get_allocated_height(widget);
+
+    // Fundo branco.
+    cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+    cairo_paint(cr);
+
+    if (sinal->empty() || largura <= 0 || altura <= 0) {
+        return FALSE;
+    }
+
+    const double margem = 15.0;
+    const double centroY = altura / 2.0;
+    const double escalaX =
+        (largura - 2.0 * margem) /
+        static_cast<double>(
+            sinal->size() > 1 ? sinal->size() - 1 : 1
+        );
+
+    // Calcula a amplitude máxima para ajustar o gráfico.
+    double amplitudeMaxima = 1.0;
+
+    for (double amostra : *sinal) {
+        amplitudeMaxima = std::max(
+            amplitudeMaxima,
+            std::abs(amostra)
+        );
+    }
+
+    const double escalaY =
+        (altura / 2.0 - margem) / amplitudeMaxima;
+
+    // Linha horizontal indicando zero.
+    cairo_set_source_rgb(cr, 0.75, 0.75, 0.75);
+    cairo_set_line_width(cr, 1.0);
+
+    cairo_move_to(cr, 0.0, centroY);
+    cairo_line_to(cr, largura, centroY);
+    cairo_stroke(cr);
+
+    // Desenha o sinal.
+    cairo_set_source_rgb(cr, 0.10, 0.40, 0.80);
+    cairo_set_line_width(cr, 1.5);
+
+    for (std::size_t i = 0; i < sinal->size(); ++i) {
+        double x = margem + i * escalaX;
+        double y = centroY - (*sinal)[i] * escalaY;
+
+        if (i == 0) {
+            cairo_move_to(cr, x, y);
+        } else {
+            cairo_line_to(cr, x, y);
+        }
+    }
+
+    cairo_stroke(cr);
+
+    return FALSE;
 }
 
 static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
@@ -157,7 +231,8 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
     }
 
     try {
-        std::string recebida = transmitirMensagem(
+        
+        gui->ultimaTransmissao = transmitirComDetalhes(
             texto,
             enquadramento,
             controle,
@@ -165,6 +240,13 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
             media,
             desvio
         );
+
+        std::string recebida =
+            gui->ultimaTransmissao.mensagemRecebida;
+
+        // Solicita que o GTK atualize os dois graficos.
+        gtk_widget_queue_draw(gui->graficoOriginal);
+        gtk_widget_queue_draw(gui->graficoRecebido);
 
         
         std::vector<int> bitsEnviados =
@@ -275,8 +357,16 @@ void iniciarInterfaceGrafica(int argc, char* argv[]) {
         GTK_CONTAINER(caixa), 24
     );
 
+   GtkWidget* rolagem = gtk_scrolled_window_new(
+    nullptr, nullptr
+    );
+
     gtk_container_add(
-        GTK_CONTAINER(janela), caixa
+        GTK_CONTAINER(janela), rolagem
+    );
+
+    gtk_container_add(
+        GTK_CONTAINER(rolagem), caixa
     );
 
     GtkWidget* titulo = gtk_label_new(
@@ -412,6 +502,78 @@ void iniciarInterfaceGrafica(int argc, char* argv[]) {
         "clicked",
         G_CALLBACK(aoClicarTransmitir),
         gui
+    );
+
+
+    // Titulo do primeiro grafico.
+    GtkWidget* tituloOriginal = gtk_label_new(
+        "Sinal modulado (antes do AWGN)"
+    );
+
+    gtk_box_pack_start(
+        GTK_BOX(caixa),
+        tituloOriginal,
+        FALSE,
+        FALSE,
+        0
+    );
+
+    // Area do sinal original.
+    gui->graficoOriginal = gtk_drawing_area_new();
+
+    gtk_widget_set_size_request(
+        gui->graficoOriginal, -1, 130
+    );
+
+    gtk_box_pack_start(
+        GTK_BOX(caixa),
+        gui->graficoOriginal,
+        FALSE,
+        FALSE,
+        0
+    );
+
+    // Titulo do segundo grafico.
+    GtkWidget* tituloRecebido = gtk_label_new(
+        "Sinal recebido (depois do AWGN)"
+    );
+
+    gtk_box_pack_start(
+        GTK_BOX(caixa),
+        tituloRecebido,
+        FALSE,
+        FALSE,
+        0
+    );
+
+    // Area do sinal recebido.
+    gui->graficoRecebido = gtk_drawing_area_new();
+
+    gtk_widget_set_size_request(
+        gui->graficoRecebido, -1, 130
+    );
+
+    gtk_box_pack_start(
+        GTK_BOX(caixa),
+        gui->graficoRecebido,
+        FALSE,
+        FALSE,
+        0
+    );
+
+    // Associa os vetores aos respectivos graficos.
+    g_signal_connect(
+        gui->graficoOriginal,
+        "draw",
+        G_CALLBACK(desenharSinal),
+        &gui->ultimaTransmissao.sinalOriginal
+    );
+
+    g_signal_connect(
+        gui->graficoRecebido,
+        "draw",
+        G_CALLBACK(desenharSinal),
+        &gui->ultimaTransmissao.sinalRecebido
     );
 
     gtk_widget_show_all(janela);
