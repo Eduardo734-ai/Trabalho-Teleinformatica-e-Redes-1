@@ -190,7 +190,8 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
     const TipoEnquadramento enquadramentos[] = {
         TipoEnquadramento::CONTAGEM,
         TipoEnquadramento::INSERCAO_BYTES,
-        TipoEnquadramento::INSERCAO_BITS
+        TipoEnquadramento::INSERCAO_BITS,
+        TipoEnquadramento::ENTRELACAMENTO
     };
 
     const TipoControleErros controles[] = {
@@ -203,8 +204,8 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
     };
 
     if (indiceModulacao < 0 || indiceModulacao >= 7 ||
-        indiceEnquadramento < 0 || indiceEnquadramento >= 3 ||
-        indiceControle < 0 || indiceControle >= 6) {
+    indiceEnquadramento < 0 || indiceEnquadramento >= 4 ||
+    indiceControle < 0 || indiceControle >= 6) {
 
         gtk_label_set_text(
             GTK_LABEL(gui->resultado),
@@ -428,7 +429,8 @@ void iniciarInterfaceGrafica(int argc, char* argv[]) {
     const char* enquadramentos[] = {
         "Contagem de caracteres",
         "Insercao de bytes",
-        "Insercao de bits"
+        "Insercao de bits",
+        "Entrelacamento de bits"
     };
 
     for (const char* nome : enquadramentos) {

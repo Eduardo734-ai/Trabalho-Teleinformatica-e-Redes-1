@@ -45,8 +45,11 @@ ResultadoTransmissao transmitirComDetalhes(
     ) {
         bits = enquadrarInsercaoBytes(bits);
     }
-    else {
+    else if (enquadramento == TipoEnquadramento::INSERCAO_BITS) {
         bits = enquadrarInsercaoBits(bits);
+    }
+    else if (enquadramento == TipoEnquadramento::ENTRELACAMENTO) {
+        bits = enquadrarEntrelacamento(bits);
     }
 
     // 4. GUARDA O TAMANHO ORIGINAL DO QUADRO
@@ -187,9 +190,11 @@ ResultadoTransmissao transmitirComDetalhes(
         bitsRecebidos =
             desenquadrarInsercaoBytes(bitsRecebidos);
     }
-    else {
-        bitsRecebidos =
-            desenquadrarInsercaoBits(bitsRecebidos);
+    else if (enquadramento == TipoEnquadramento::INSERCAO_BITS) {
+        bitsRecebidos = desenquadrarInsercaoBits(bitsRecebidos);
+    }
+    else if (enquadramento == TipoEnquadramento::ENTRELACAMENTO) {
+        bitsRecebidos = desenquadrarEntrelacamento(bitsRecebidos);
     }
 
     // 11. VERIFICACAO OU CORRECAO DE ERROS

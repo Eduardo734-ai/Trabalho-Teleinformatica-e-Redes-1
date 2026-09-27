@@ -8,7 +8,8 @@
 enum class TipoEnquadramento {
     CONTAGEM,
     INSERCAO_BYTES,
-    INSERCAO_BITS
+    INSERCAO_BITS,
+    ENTRELACAMENTO
 };
 
 enum class TipoControleErros {

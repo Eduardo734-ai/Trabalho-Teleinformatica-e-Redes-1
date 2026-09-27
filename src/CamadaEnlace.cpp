@@ -460,3 +460,37 @@ bool verificarParidadeColunas(const std::vector<int> &quadro){
     }
     return true;
 }
+
+std::vector<int> enquadrarEntrelacamento(const std::vector<int> &bits){
+    if(bits.size() % 8 != 0){
+        throw std::invalid_argument("O entelacamento exige bytes completos");
+    }
+
+    std::vector<int> quadro;
+    const std::size_t quantidadeBytes = bits.size() / 8;
+
+    for(std::size_t coluna = 0;coluna < 8;++coluna){
+        for(std::size_t linha = 0;linha < quantidadeBytes;++linha){
+            quadro.push_back(bits[linha*8+coluna]);
+        }
+    }
+    return quadro;
+}
+
+std::vector<int> desenquadrarEntrelacamento(const std::vector<int> &quadro){
+    if(quadro.size() % 8 != 0){
+        throw std::invalid_argument("Quadro entrelacado incompleto");
+    }
+
+    std::vector<int> bits(quadro.size());
+    const std::size_t quantidadeBytes = quadro.size()/8;
+
+    std::size_t posicao = 0;
+
+    for(std::size_t coluna = 0;coluna < 8;++coluna){
+        for(std::size_t linha = 0;linha < quantidadeBytes;++linha){
+            bits[linha*8 + coluna] = quadro[posicao++];
+        }
+    }
+    return bits;
+}

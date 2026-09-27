@@ -30,4 +30,7 @@ std::vector<int> removerHamming(const std::vector<int> &codigo);
 std::vector<int> adicionarParidadeColunas(const std::vector<int> &bits);
 bool verificarParidadeColunas(const std::vector<int> &quadro);
 
+std::vector<int> enquadrarEntrelacamento(const std::vector<int> &bits);
+std::vector<int> desenquadrarEntrelacamento(const std::vector<int> &quadro);
+
 #endif
