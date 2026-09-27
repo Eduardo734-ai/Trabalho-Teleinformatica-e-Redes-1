@@ -10,6 +10,11 @@
 #include <exception>
 #include <string>
 
+#include "Aplicacao.hpp"
+
+#include <sstream>
+#include <vector>
+
 // Estrutura que guarda os componentes da interface.
 struct ComponentesGUI {
     GtkWidget* entradaMensagem;
@@ -39,6 +44,21 @@ static bool lerNumero(GtkWidget* entrada, double& valor) {
            fim != texto &&
            *fim == '\0' &&
            std::isfinite(valor);
+}
+
+static std::string formatarBits(const std::vector<int>& bits) {
+    std::ostringstream saida;
+
+    for (std::size_t i = 0; i < bits.size(); ++i) {
+        saida << bits[i];
+
+        // Separa os bits em grupos de oito.
+        if ((i + 1) % 8 == 0 && i + 1 < bits.size()) {
+            saida << ' ';
+        }
+    }
+
+    return saida.str();
 }
 
 static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
@@ -146,9 +166,18 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
             desvio
         );
 
+        
+        std::vector<int> bitsEnviados =
+            textoParaBits(std::string(texto));
+
+        std::vector<int> bitsRecebidos =
+            textoParaBits(recebida);
+
         std::string resultado =
             "Mensagem enviada: " + std::string(texto) +
-            "\nMensagem recebida: " + recebida;
+            "\nBits enviados: " + formatarBits(bitsEnviados) +
+            "\n\nMensagem recebida: " + recebida +
+            "\nBits recebidos: " + formatarBits(bitsRecebidos);
 
         if (recebida == texto) {
             resultado += "\nResultado: transmissao correta.";
