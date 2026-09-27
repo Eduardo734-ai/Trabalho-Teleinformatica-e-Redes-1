@@ -2,6 +2,14 @@
 #include <gtk/gtk.h>
 #include "InterfaceGUI.hpp"
 
+#include "Transmissao.hpp"
+
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <exception>
+#include <string>
+
 // Estrutura que guarda os componentes da interface.
 struct ComponentesGUI {
     GtkWidget* entradaMensagem;
@@ -14,15 +22,33 @@ struct ComponentesGUI {
 };
 
 // Executada quando o usuário clica em Transmitir.
-static void aoClicarTransmitir(GtkWidget*,
-                              gpointer dados) {
+
+static bool lerNumero(GtkWidget* entrada, double& valor) {
+    const char* texto = gtk_entry_get_text(GTK_ENTRY(entrada));
+
+    if (texto[0] == '\0') {
+        return false;
+    }
+
+    char* fim = nullptr;
+    errno = 0;
+
+    valor = std::strtod(texto, &fim);
+
+    return errno == 0 &&
+           fim != texto &&
+           *fim == '\0' &&
+           std::isfinite(valor);
+}
+
+static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
     auto* gui = static_cast<ComponentesGUI*>(dados);
 
-    const char* mensagem = gtk_entry_get_text(
+    const char* texto = gtk_entry_get_text(
         GTK_ENTRY(gui->entradaMensagem)
     );
 
-    if (mensagem[0] == '\0') {
+    if (texto[0] == '\0') {
         gtk_label_set_text(
             GTK_LABEL(gui->resultado),
             "Digite uma mensagem antes de transmitir."
@@ -30,11 +56,122 @@ static void aoClicarTransmitir(GtkWidget*,
         return;
     }
 
-    gtk_label_set_text(
-        GTK_LABEL(gui->resultado),
-        "Configuracao recebida. A transmissao sera "
-        "integrada na proxima etapa."
+    double media = 0.0;
+    double desvio = 0.0;
+
+    if (!lerNumero(gui->entradaMedia, media) ||
+        !lerNumero(gui->entradaDesvio, desvio) ||
+        desvio < 0.0) {
+
+        gtk_label_set_text(
+            GTK_LABEL(gui->resultado),
+            "Informe valores numericos validos. "
+            "O desvio-padrao nao pode ser negativo."
+        );
+        return;
+    }
+
+    int indiceModulacao = gtk_combo_box_get_active(
+        GTK_COMBO_BOX(gui->comboModulacao)
     );
+
+    int indiceEnquadramento = gtk_combo_box_get_active(
+        GTK_COMBO_BOX(gui->comboEnquadramento)
+    );
+
+    int indiceControle = gtk_combo_box_get_active(
+        GTK_COMBO_BOX(gui->comboControle)
+    );
+
+    const TipoModulacao modulacoes[] = {
+        TipoModulacao::NRZ_POLAR,
+        TipoModulacao::MANCHESTER,
+        TipoModulacao::BIPOLAR,
+        TipoModulacao::ASK,
+        TipoModulacao::FSK,
+        TipoModulacao::PSK8,
+        TipoModulacao::QAM32
+    };
+
+    const TipoEnquadramento enquadramentos[] = {
+        TipoEnquadramento::CONTAGEM,
+        TipoEnquadramento::INSERCAO_BYTES,
+        TipoEnquadramento::INSERCAO_BITS
+    };
+
+    const TipoControleErros controles[] = {
+        TipoControleErros::NENHUM,
+        TipoControleErros::CRC32,
+        TipoControleErros::HAMMING
+    };
+
+    if (indiceModulacao < 0 || indiceModulacao >= 7 ||
+        indiceEnquadramento < 0 || indiceEnquadramento >= 3 ||
+        indiceControle < 0 || indiceControle >= 3) {
+
+        gtk_label_set_text(
+            GTK_LABEL(gui->resultado),
+            "Selecione todas as configuracoes."
+        );
+        return;
+    }
+
+    TipoModulacao modulacao = modulacoes[indiceModulacao];
+
+    TipoEnquadramento enquadramento =
+        enquadramentos[indiceEnquadramento];
+
+    TipoControleErros controle = controles[indiceControle];
+
+    // O Hamming 7/4 pode gerar uma quantidade de bits
+    // que nao e multipla de oito.
+    if (controle == TipoControleErros::HAMMING &&
+        enquadramento != TipoEnquadramento::INSERCAO_BITS) {
+
+        gtk_label_set_text(
+            GTK_LABEL(gui->resultado),
+            "Nesta versao, selecione Insercao de bits "
+            "quando utilizar Hamming."
+        );
+        return;
+    }
+
+    try {
+        std::string recebida = transmitirMensagem(
+            texto,
+            enquadramento,
+            controle,
+            modulacao,
+            media,
+            desvio
+        );
+
+        std::string resultado =
+            "Mensagem enviada: " + std::string(texto) +
+            "\nMensagem recebida: " + recebida;
+
+        if (recebida == texto) {
+            resultado += "\nResultado: transmissao correta.";
+        } else {
+            resultado +=
+                "\nResultado: mensagem recebida com erros.";
+        }
+
+        gtk_label_set_text(
+            GTK_LABEL(gui->resultado),
+            resultado.c_str()
+        );
+
+    } catch (const std::exception& erro) {
+        std::string resultado =
+            "Transmissao rejeitada: " +
+            std::string(erro.what());
+
+        gtk_label_set_text(
+            GTK_LABEL(gui->resultado),
+            resultado.c_str()
+        );
+    }
 }
 
 // Cria um campo com seu respectivo rótulo.
