@@ -28,12 +28,6 @@ ResultadoTransmissao transmitirComDetalhes(
     if (controle == TipoControleErros::CRC32) {
         bits = adicionarCRC32(bits);
     }
-    else if (controle == TipoControleErros::HAMMING) {
-        bits = adicionarHamming(bits);
-    }
-    else if (controle == TipoControleErros::PARIDADE) {
-        bits = adicionarParidadePar(bits);
-    }
     else if (controle == TipoControleErros::CHECKSUM) {
         bits = adicionarChecksum(bits);
     }
@@ -57,6 +51,13 @@ ResultadoTransmissao transmitirComDetalhes(
         bits = enquadrarEntrelacamento(bits);
     }
 
+    // Aplica paridade ou Hamming ao quadro ja enquadrado.
+    if (controle == TipoControleErros::PARIDADE) {
+        bits = adicionarParidadePar(bits);
+    }
+    else if (controle == TipoControleErros::HAMMING) {
+        bits = adicionarHamming(bits);
+    }
 
     // 4. GUARDA O TAMANHO ORIGINAL DO QUADRO
 
@@ -191,6 +192,20 @@ ResultadoTransmissao transmitirComDetalhes(
 
         bitsRecebidos.resize(tamanhoQuadro);
 
+        // Verifica ou corrige o quadro antes do desenquadramento.
+        if (controle == TipoControleErros::PARIDADE) {
+            if (!verificarParidadePar(bitsRecebidos)) {
+                throw std::runtime_error(
+                    "Paridade par detectou erro na transmissao"
+                );
+            }
+
+            bitsRecebidos.pop_back();
+        }
+        else if (controle == TipoControleErros::HAMMING) {
+            bitsRecebidos = removerHamming(bitsRecebidos);
+        }
+
 
         // 10. DESENQUADRAMENTO
 
@@ -225,20 +240,6 @@ ResultadoTransmissao transmitirComDetalhes(
             bitsRecebidos.resize(
                 bitsRecebidos.size() - 32
             );
-        }
-        else if (controle == TipoControleErros::HAMMING) {
-            bitsRecebidos =
-                removerHamming(bitsRecebidos);
-        }
-        else if (controle == TipoControleErros::PARIDADE) {
-            if (!verificarParidadePar(bitsRecebidos)) {
-                throw std::runtime_error(
-                    "Paridade par detectou erro na transmissao"
-                );
-            }
-
-            // Remove o bit de paridade.
-            bitsRecebidos.pop_back();
         }
         else if (controle == TipoControleErros::CHECKSUM) {
             if (!verificarChecksum(bitsRecebidos)) {

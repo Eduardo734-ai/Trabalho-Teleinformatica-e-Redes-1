@@ -221,26 +221,6 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
 
     TipoControleErros controle = controles[indiceControle];
 
-    // O Hamming 7/4 pode gerar uma quantidade de bits
-    // que nao e multipla de oito.
-    if ((controle == TipoControleErros::HAMMING ||
-     controle == TipoControleErros::PARIDADE) &&
-    enquadramento != TipoEnquadramento::INSERCAO_BITS) {
-
-        gui->ultimaTransmissao.sinalOriginal.clear();
-    gui->ultimaTransmissao.sinalRecebido.clear();
-
-    gtk_widget_queue_draw(gui->graficoOriginal);
-    gtk_widget_queue_draw(gui->graficoRecebido);
-
-    gtk_label_set_text(
-        GTK_LABEL(gui->resultado),
-        "Selecione Insercao de bits para "
-        "utilizar Hamming ou Paridade par."
-    );
-
-        return;
-    }
 
     try {
         gui->ultimaTransmissao = transmitirComDetalhes(
