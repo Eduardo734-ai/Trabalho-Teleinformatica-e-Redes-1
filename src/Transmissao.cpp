@@ -31,6 +31,8 @@ ResultadoTransmissao transmitirComDetalhes(
         bits = adicionarParidadePar(bits);
     }else if (controle == TipoControleErros::CHECKSUM) {
         bits = adicionarChecksum(bits);
+    }else if (controle == TipoControleErros::PARIDADE_COLUNAS) {
+        bits = adicionarParidadeColunas(bits);
     }
 
     // 3. ENQUADRAMENTO
@@ -224,7 +226,17 @@ else if (controle == TipoControleErros::CHECKSUM) {
 
     // Remove os oito bits do checksum.
     bitsRecebidos.resize(bitsRecebidos.size() - 8);
-}  
+} 
+else if (controle == TipoControleErros::PARIDADE_COLUNAS) {
+    if (!verificarParidadeColunas(bitsRecebidos)) {
+        throw std::runtime_error(
+            "Paridade por colunas detectou erro na transmissao"
+        );
+    }
+
+    // Remove os oito bits de paridade.
+    bitsRecebidos.resize(bitsRecebidos.size() - 8);
+}
 
     // 12. APLICACAO RECEPTORA
 
