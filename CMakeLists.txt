@@ -13,6 +13,7 @@ set(FONTES_COMUNS
     src/CamadaFisica.cpp
     src/CamadaEnlace.cpp
     src/InterfaceGUI.cpp
+    src/Transmissao.cpp
 )
 
 # Programa principal
