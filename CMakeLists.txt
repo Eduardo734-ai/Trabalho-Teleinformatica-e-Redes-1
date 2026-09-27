@@ -26,3 +26,30 @@ add_executable(testes
     tests/Testes.cpp
     ${FONTES_COMUNS}
 )
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GTK3 REQUIRED gtk+-3.0)
+
+target_include_directories(simulador PRIVATE
+    ${GTK3_INCLUDE_DIRS}
+)
+
+target_link_libraries(simulador PRIVATE
+    ${GTK3_LIBRARIES}
+)
+
+target_compile_options(simulador PRIVATE
+    ${GTK3_CFLAGS_OTHER}
+)
+
+target_include_directories(testes PRIVATE
+    ${GTK3_INCLUDE_DIRS}
+)
+
+target_link_libraries(testes PRIVATE
+    ${GTK3_LIBRARIES}
+)
+
+target_compile_options(testes PRIVATE
+    ${GTK3_CFLAGS_OTHER}
+)
