@@ -8,6 +8,7 @@
 #include "Aplicacao.hpp"
 #include "CamadaFisica.hpp"
 #include "CamadaEnlace.hpp"
+#include "InterfaceGUI.hpp"
 
 // TIPOS DE ENQUADRAMENTO
 
@@ -809,16 +810,22 @@ void testarErrosControlados() {
 
 // PROGRAMA PRINCIPAL
 
-int main() {
-    testarTransmissaoConfiguravel();
 
-    testarTransmissaoComRuido();
+int main(int argc, char* argv[]) {
 
-    testarBER();
+    if (argc > 1 &&
+        std::string(argv[1]) == "--testes") {
 
-    testarControleErrosComRuido();
+        testarTransmissaoConfiguravel();
+        testarTransmissaoComRuido();
+        testarBER();
+        testarControleErrosComRuido();
+        testarErrosControlados();
 
-    testarErrosControlados();
+        return 0;
+    }
+
+    iniciarInterfaceGrafica(argc, argv);
 
     return 0;
 }
