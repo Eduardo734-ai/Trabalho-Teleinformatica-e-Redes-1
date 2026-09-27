@@ -595,10 +595,16 @@ void testarBER() {
                         break;
                 }
 
-                // Descarta os bits de preenchimento.
-                bitsRecebidos.resize(
-                    bitsOriginais.size()
-                );
+                // Verifica se a demodulacao retornou
+                // todos os bits transmitidos.
+                if (bitsRecebidos.size() < bitsOriginais.size()) {
+                    throw std::runtime_error(
+                        "Demodulacao retornou menos bits que o esperado"
+                    );
+                }
+
+                // Descarta somente os bits de preenchimento.
+                bitsRecebidos.resize(bitsOriginais.size());
 
                 // COMPARACAO BIT A BIT
 
@@ -632,6 +638,83 @@ void testarBER() {
     }
 }
 
+
+void testarControleErrosComRuido() {
+    std::cout
+        << "\n=== CONTROLE DE ERROS COM AWGN ===\n";
+
+    const TipoControleErros controles[] = {
+        TipoControleErros::NENHUM,
+        TipoControleErros::CRC32,
+        TipoControleErros::HAMMING
+    };
+
+    const char* nomes[] = {
+        "Sem controle",
+        "CRC-32",
+        "Hamming"
+    };
+
+    const double desvios[] = {
+        0.0, 0.3, 0.5, 1.0
+    };
+
+    const int repeticoes = 100;
+
+    // FSK foi escolhida para manter a mesma
+    // modulacao nos tres experimentos.
+    const TipoModulacao modulacao =
+        TipoModulacao::FSK;
+
+    for (int i = 0; i < 3; i++) {
+        std::cout
+            << "\nControle: " << nomes[i] << "\n";
+
+        for (double desvio : desvios) {
+            int corretas = 0;
+            int incorretas = 0;
+            int rejeitadas = 0;
+
+            for (int tentativa = 0;
+                 tentativa < repeticoes;
+                 tentativa++) {
+
+                try {
+                    // Insercao de bits aceita quadros
+                    // com qualquer quantidade de bits,
+                    // inclusive os codificados por Hamming.
+                    std::string recebida =
+                        transmitirMensagem(
+                            "OLA",
+                            TipoEnquadramento::INSERCAO_BITS,
+                            controles[i],
+                            modulacao,
+                            0.0,
+                            desvio
+                        );
+
+                    if (recebida == "OLA") {
+                        corretas++;
+                    }
+                    else {
+                        incorretas++;
+                    }
+                }
+                catch (const std::exception&) {
+                    rejeitadas++;
+                }
+            }
+
+            std::cout
+                << "Desvio: " << desvio
+                << " | Corretas: " << corretas
+                << " | Incorretas: " << incorretas
+                << " | Rejeitadas: " << rejeitadas
+                << "\n";
+        }
+    }
+}
+
 // PROGRAMA PRINCIPAL
 
 int main() {
@@ -640,6 +723,8 @@ int main() {
     testarTransmissaoComRuido();
 
     testarBER();
+
+    testarControleErrosComRuido();
 
     return 0;
 }

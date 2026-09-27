@@ -48,9 +48,9 @@ std::vector<int> decodificarManchester(const std::vector<double> &sinal){
     std::vector<int> bits;
 
     for(size_t i=0;i+1<sinal.size();i+=2){
-        if(sinal[i]<0.0 && sinal[i+1] > 0.0){
+        if(sinal[i] < sinal[i+1]){
             bits.push_back(0);
-        }else if(sinal[i] > 0.0 && sinal[i+1] < 0.0){
+        }else{
             bits.push_back(1);
         }
     }
