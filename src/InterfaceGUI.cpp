@@ -196,12 +196,13 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
     const TipoControleErros controles[] = {
         TipoControleErros::NENHUM,
         TipoControleErros::CRC32,
-        TipoControleErros::HAMMING
+        TipoControleErros::HAMMING,
+        TipoControleErros::PARIDADE
     };
 
     if (indiceModulacao < 0 || indiceModulacao >= 7 ||
         indiceEnquadramento < 0 || indiceEnquadramento >= 3 ||
-        indiceControle < 0 || indiceControle >= 3) {
+        indiceControle < 0 || indiceControle >= 4) {
 
         gtk_label_set_text(
             GTK_LABEL(gui->resultado),
@@ -219,19 +220,26 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
 
     // O Hamming 7/4 pode gerar uma quantidade de bits
     // que nao e multipla de oito.
-    if (controle == TipoControleErros::HAMMING &&
-        enquadramento != TipoEnquadramento::INSERCAO_BITS) {
+    if ((controle == TipoControleErros::HAMMING ||
+     controle == TipoControleErros::PARIDADE) &&
+    enquadramento != TipoEnquadramento::INSERCAO_BITS) {
 
-        gtk_label_set_text(
-            GTK_LABEL(gui->resultado),
-            "Nesta versao, selecione Insercao de bits "
-            "quando utilizar Hamming."
-        );
+        gui->ultimaTransmissao.sinalOriginal.clear();
+    gui->ultimaTransmissao.sinalRecebido.clear();
+
+    gtk_widget_queue_draw(gui->graficoOriginal);
+    gtk_widget_queue_draw(gui->graficoRecebido);
+
+    gtk_label_set_text(
+        GTK_LABEL(gui->resultado),
+        "Selecione Insercao de bits para "
+        "utilizar Hamming ou Paridade par."
+    );
+
         return;
     }
 
     try {
-        
         gui->ultimaTransmissao = transmitirComDetalhes(
             texto,
             enquadramento,
@@ -440,7 +448,8 @@ void iniciarInterfaceGrafica(int argc, char* argv[]) {
     const char* controles[] = {
         "Nenhum",
         "CRC-32",
-        "Hamming"
+        "Hamming",
+        "Paridade par"
     };
 
     for (const char* nome : controles) {

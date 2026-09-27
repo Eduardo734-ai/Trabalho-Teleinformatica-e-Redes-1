@@ -19,7 +19,6 @@ ResultadoTransmissao transmitirComDetalhes(
     // 1. APLICACAO TRANSMISSORA
 
     std::vector<int> bits = textoParaBits(mensagem);
-
     // 2. CONTROLE DE ERROS
 
     if (controle == TipoControleErros::CRC32) {
@@ -27,6 +26,9 @@ ResultadoTransmissao transmitirComDetalhes(
     }
     else if (controle == TipoControleErros::HAMMING) {
         bits = adicionarHamming(bits);
+    }
+    else if (controle == TipoControleErros::PARIDADE) {
+        bits = adicionarParidadePar(bits);
     }
 
     // 3. ENQUADRAMENTO
@@ -200,11 +202,19 @@ ResultadoTransmissao transmitirComDetalhes(
         bitsRecebidos.resize(
             bitsRecebidos.size() - 32
         );
-    }
-    else if (controle == TipoControleErros::HAMMING) {
+    }else if (controle == TipoControleErros::HAMMING) {
         bitsRecebidos =
             removerHamming(bitsRecebidos);
+    }else if (controle == TipoControleErros::PARIDADE) {
+    if (!verificarParidadePar(bitsRecebidos)) {
+        throw std::runtime_error(
+            "Paridade par detectou erro na transmissao"
+        );
     }
+
+    // Remove o bit de paridade antes de recuperar o texto.
+    bitsRecebidos.pop_back();
+    }  
 
     // 12. APLICACAO RECEPTORA
 

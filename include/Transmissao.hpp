@@ -14,7 +14,8 @@ enum class TipoEnquadramento {
 enum class TipoControleErros {
     NENHUM,
     CRC32,
-    HAMMING
+    HAMMING,
+    PARIDADE
 };
 
 enum class TipoModulacao {
