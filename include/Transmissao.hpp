@@ -15,7 +15,8 @@ enum class TipoControleErros {
     NENHUM,
     CRC32,
     HAMMING,
-    PARIDADE
+    PARIDADE,
+    CHECKSUM
 };
 
 enum class TipoModulacao {

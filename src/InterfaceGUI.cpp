@@ -197,12 +197,13 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
         TipoControleErros::NENHUM,
         TipoControleErros::CRC32,
         TipoControleErros::HAMMING,
-        TipoControleErros::PARIDADE
+        TipoControleErros::PARIDADE,
+        TipoControleErros::CHECKSUM
     };
 
     if (indiceModulacao < 0 || indiceModulacao >= 7 ||
         indiceEnquadramento < 0 || indiceEnquadramento >= 3 ||
-        indiceControle < 0 || indiceControle >= 4) {
+        indiceControle < 0 || indiceControle >= 5) {
 
         gtk_label_set_text(
             GTK_LABEL(gui->resultado),
@@ -449,7 +450,8 @@ void iniciarInterfaceGrafica(int argc, char* argv[]) {
         "Nenhum",
         "CRC-32",
         "Hamming",
-        "Paridade par"
+        "Paridade par",
+        "Checksum"
     };
 
     for (const char* nome : controles) {

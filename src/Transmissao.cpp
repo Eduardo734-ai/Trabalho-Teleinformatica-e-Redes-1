@@ -29,6 +29,8 @@ ResultadoTransmissao transmitirComDetalhes(
     }
     else if (controle == TipoControleErros::PARIDADE) {
         bits = adicionarParidadePar(bits);
+    }else if (controle == TipoControleErros::CHECKSUM) {
+        bits = adicionarChecksum(bits);
     }
 
     // 3. ENQUADRAMENTO
@@ -190,31 +192,39 @@ ResultadoTransmissao transmitirComDetalhes(
 
     // 11. VERIFICACAO OU CORRECAO DE ERROS
 
-    if (controle == TipoControleErros::CRC32) {
-        if (!verificarCRC32(bitsRecebidos)) {
-            throw std::runtime_error(
-                "CRC-32 detectou erro na transmissao"
-            );
-        }
-
-        // Remove os 32 bits de verificacao.
-
-        bitsRecebidos.resize(
-            bitsRecebidos.size() - 32
+if (controle == TipoControleErros::CRC32) {
+    if (!verificarCRC32(bitsRecebidos)) {
+        throw std::runtime_error(
+            "CRC-32 detectou erro na transmissao"
         );
-    }else if (controle == TipoControleErros::HAMMING) {
-        bitsRecebidos =
-            removerHamming(bitsRecebidos);
-    }else if (controle == TipoControleErros::PARIDADE) {
+    }
+
+    // Remove os 32 bits do CRC.
+    bitsRecebidos.resize(bitsRecebidos.size() - 32);
+}
+else if (controle == TipoControleErros::HAMMING) {
+    bitsRecebidos = removerHamming(bitsRecebidos);
+}
+else if (controle == TipoControleErros::PARIDADE) {
     if (!verificarParidadePar(bitsRecebidos)) {
         throw std::runtime_error(
             "Paridade par detectou erro na transmissao"
         );
     }
 
-    // Remove o bit de paridade antes de recuperar o texto.
+    // Remove o bit de paridade.
     bitsRecebidos.pop_back();
-    }  
+}
+else if (controle == TipoControleErros::CHECKSUM) {
+    if (!verificarChecksum(bitsRecebidos)) {
+        throw std::runtime_error(
+            "Checksum detectou erro na transmissao"
+        );
+    }
+
+    // Remove os oito bits do checksum.
+    bitsRecebidos.resize(bitsRecebidos.size() - 8);
+}  
 
     // 12. APLICACAO RECEPTORA
 
