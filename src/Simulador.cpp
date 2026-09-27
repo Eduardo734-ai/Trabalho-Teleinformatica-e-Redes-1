@@ -715,6 +715,98 @@ void testarControleErrosComRuido() {
     }
 }
 
+
+void testarErrosControlados() {
+    std::cout
+        << "\n=== TESTES CONTROLADOS DE ERROS ===\n";
+
+    const std::vector<int> mensagem =
+        textoParaBits("OLA");
+
+    // TESTE 1: CRC-32 sem erros
+
+    std::vector<int> quadroCRC =
+        adicionarCRC32(mensagem);
+
+    bool crcSemErro =
+        verificarCRC32(quadroCRC);
+
+    std::cout
+        << "\nCRC-32 sem erros: "
+        << (crcSemErro ? "OK" : "FALHOU")
+        << "\n";
+
+    // TESTE 2: CRC-32 com um bit invertido
+
+    std::vector<int> crcCorrompido = quadroCRC;
+
+    crcCorrompido[3] ^= 1;
+
+    bool crcDetectou =
+        !verificarCRC32(crcCorrompido);
+
+    std::cout
+        << "CRC-32 detectou um erro: "
+        << (crcDetectou ? "OK" : "FALHOU")
+        << "\n";
+
+    // TESTE 3: Hamming sem erros
+
+    std::vector<int> quadroHamming =
+        adicionarHamming(mensagem);
+
+    std::vector<int> recuperada =
+        removerHamming(quadroHamming);
+
+    bool hammingSemErro =
+        (recuperada == mensagem);
+
+    std::cout
+        << "\nHamming sem erros: "
+        << (hammingSemErro ? "OK" : "FALHOU")
+        << "\n";
+
+    // TESTE 4: Hamming com um bit invertido
+
+    std::vector<int> hammingUmErro =
+        quadroHamming;
+
+    hammingUmErro[2] ^= 1;
+
+    std::vector<int> corrigida =
+        removerHamming(hammingUmErro);
+
+    bool hammingCorrigiu =
+        (corrigida == mensagem);
+
+    std::cout
+        << "Hamming corrigiu um erro: "
+        << (hammingCorrigiu ? "OK" : "FALHOU")
+        << "\n";
+
+    // TESTE 5: Hamming com dois bits invertidos
+    // no mesmo bloco de sete bits.
+
+    std::vector<int> hammingDoisErros =
+        quadroHamming;
+
+    hammingDoisErros[2] ^= 1;
+    hammingDoisErros[4] ^= 1;
+
+    std::vector<int> resultadoDoisErros =
+        removerHamming(hammingDoisErros);
+
+    bool recuperouDoisErros =
+        (resultadoDoisErros == mensagem);
+
+    std::cout
+        << "Hamming com dois erros no mesmo bloco: "
+        << (recuperouDoisErros
+            ? "Mensagem recuperada"
+            : "Mensagem incorreta")
+        << "\n";
+}
+
 // PROGRAMA PRINCIPAL
 
 int main() {
@@ -725,6 +817,8 @@ int main() {
     testarBER();
 
     testarControleErrosComRuido();
+
+    testarErrosControlados();
 
     return 0;
 }
