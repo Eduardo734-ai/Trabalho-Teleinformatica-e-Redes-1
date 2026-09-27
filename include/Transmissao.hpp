@@ -4,6 +4,7 @@
 
 #include <string>
 #include <vector>
+#include <stdexcept>
 
 enum class TipoEnquadramento {
     CONTAGEM,
@@ -40,6 +41,21 @@ struct ResultadoTransmissao {
 
     // Mesmo sinal depois da aplicacao do AWGN.
     std::vector<double> sinalRecebido;
+};
+
+class ErroTransmissao : public std::runtime_error {
+public:
+    std::vector<double> sinalOriginal;
+    std::vector<double> sinalRecebido;
+
+    ErroTransmissao(
+        const std::string& mensagem,
+        const std::vector<double>& original,
+        const std::vector<double>& recebido
+    )
+        : std::runtime_error(mensagem),
+          sinalOriginal(original),
+          sinalRecebido(recebido) {}
 };
 
 // Nova funcao: devolve a mensagem e os dois sinais.

@@ -284,7 +284,25 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
             resultado.c_str()
         );
 
-    } catch (const std::exception& erro) {
+    
+    }
+    catch (const ErroTransmissao& erro) {
+
+        // Limpa a mensagem recebida anteriormente.
+        gui->ultimaTransmissao.mensagemRecebida.clear();
+
+        // Guarda os sinais da tentativa que falhou.
+        gui->ultimaTransmissao.sinalOriginal =
+            erro.sinalOriginal;
+
+        gui->ultimaTransmissao.sinalRecebido =
+            erro.sinalRecebido;
+
+        // Atualiza os dois graficos.
+        gtk_widget_queue_draw(gui->graficoOriginal);
+        gtk_widget_queue_draw(gui->graficoRecebido);
+
+        // Mostra o motivo da rejeicao.
         std::string resultado =
             "Transmissao rejeitada: " +
             std::string(erro.what());
@@ -294,7 +312,20 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
             resultado.c_str()
         );
     }
+    catch (const std::exception& erro) {
+
+        // Trata erros que nao possuem sinais disponiveis.
+        std::string resultado =
+            "Erro na transmissao: " +
+            std::string(erro.what());
+
+        gtk_label_set_text(
+            GTK_LABEL(gui->resultado),
+            resultado.c_str()
+        );
+    }
 }
+
 
 // Cria um campo com seu respectivo rótulo.
 static GtkWidget* criarCampo(GtkWidget* caixa,
