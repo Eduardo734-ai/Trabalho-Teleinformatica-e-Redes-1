@@ -218,15 +218,69 @@ Na recepção, o CRC é calculado novamente e comparado com o valor recebido. Se
 
 O cálculo é implementado diretamente em C++, sem recorrer a bibliotecas externas de CRC.
 
-### 7.3. Hamming (7,4)
+### 7.3. Código de Hamming variável
 
-Implementa o código Hamming (7,4).
+O simulador implementa o código de Hamming de forma variável, adaptando a
+quantidade de bits de paridade à quantidade de bits de dados que será
+protegida.
 
-Cada grupo de quatro bits de dados é transformado em um bloco de sete bits, com três bits adicionais de paridade.
+Diferentemente de uma implementação fixa, como Hamming (7,4), o simulador
+não divide obrigatoriamente os dados em grupos de quatro bits. A quantidade
+de bits de dados é representada por `m`, e a quantidade necessária de bits
+de paridade é representada por `r`.
 
-O receptor calcula a síndrome para identificar a posição de um possível erro e corrigir um bit alterado em cada bloco.
+A implementação determina `r` utilizando a condição:
 
-O Hamming (7,4) não garante a correção de múltiplos erros no mesmo bloco.
+\[
+2^r \geq m + r + 1
+\]
+
+O menor valor de `r` que satisfaz essa condição é utilizado.
+
+O tamanho final do código Hamming é:
+
+\[
+n = m + r
+\]
+
+Os bits de paridade são posicionados nas posições que são potências de 2:
+
+\[
+1,\ 2,\ 4,\ 8,\ 16,\ 32,\ldots
+\]
+
+As demais posições são utilizadas para armazenar os bits de dados.
+
+Por exemplo, durante os testes do simulador foram obtidos os seguintes
+valores:
+
+| Bits de dados (`m`) | Bits de paridade (`r`) | Código resultante (`n`) |
+|---:|---:|---:|
+| 16 | 5 | 21 |
+| 32 | 6 | 38 |
+| 128 | 8 | 136 |
+
+Na recepção, o simulador recalcula as verificações de paridade e monta a
+síndrome do código Hamming. Caso a síndrome seja diferente de zero, seu
+valor indica a posição do bit que sofreu alteração.
+
+Se a posição indicada for válida, o receptor corrige o bit invertendo seu
+valor:
+
+- `0` passa para `1`;
+- `1` passa para `0`.
+
+Após a correção, os bits localizados nas posições de potência de 2 são
+removidos e os bits de dados originais são recuperados.
+
+A implementação foi validada também com a inserção proposital de um erro de
+um bit. Durante o teste, o bit da posição 5 foi invertido antes da
+decodificação. O receptor calculou a síndrome, identificou o erro e corrigiu
+o bit, recuperando corretamente a mensagem transmitida.
+
+O código de Hamming utilizado no projeto permite, portanto, corrigir um erro
+de um bit dentro do bloco protegido. Ele não garante a correção correta de
+múltiplos erros simultâneos.
 
 ### 7.4. Checksum
 
@@ -421,7 +475,7 @@ Algumas características do projeto devem ser consideradas:
 * O simulador representa uma comunicação em software, sem transmissão por dispositivos físicos de rede.
 * O transmissor e o receptor utilizam os mesmos parâmetros de modulação e referências de sinal.
 * O tamanho do quadro é preservado internamente para permitir a remoção dos bits de preenchimento da 8PSK e da 32-QAM.
-* O Hamming (7,4) corrige erros de um bit por bloco, mas não oferece correção garantida de múltiplos erros no mesmo bloco.
+* O código de Hamming variável implementado corrige um erro de um bit no bloco protegido, mas não oferece correção garantida de múltiplos erros simultâneos.
 * A paridade e o checksum possuem limitações próprias de detecção de erros.
 * O entrelaçamento reorganiza os bits, mas não substitui um mecanismo de detecção ou correção.
 
