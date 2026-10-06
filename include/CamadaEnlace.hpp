@@ -21,8 +21,8 @@ bool verificarChecksum(const std::vector<int> &bits);
 std::vector<int> adicionarCRC32(const std::vector<int> &bits);
 bool verificarCRC32(const std::vector<int> &quadro);
 
-std::vector<int> codificarHamming74(const std::vector<int> &bits);
-std::vector<int> decodificarHamming74(const std::vector<int> &codigo);
+std::vector<int> codificarHamming(const std::vector<int> &bits);
+std::vector<int> decodificarHamming(const std::vector<int> &codigo);
 
 std::vector<int> adicionarHamming(const std::vector<int> &bits);
 std::vector<int> removerHamming(const std::vector<int> &codigo);

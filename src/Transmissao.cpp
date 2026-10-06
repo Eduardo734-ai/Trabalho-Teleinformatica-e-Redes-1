@@ -18,12 +18,7 @@ ResultadoTransmissao transmitirComDetalhes(
     double mediaRuido,
     double desvioRuido
 ) {
-    // 1. APLICACAO TRANSMISSORA
-
     std::vector<int> bits = textoParaBits(mensagem);
-
-
-    // 2. CONTROLE DE ERROS
 
     if (controle == TipoControleErros::CRC32) {
         bits = adicionarCRC32(bits);
@@ -33,10 +28,7 @@ ResultadoTransmissao transmitirComDetalhes(
     }
     else if (controle == TipoControleErros::PARIDADE_COLUNAS) {
         bits = adicionarParidadeColunas(bits);
-    }
-
-
-    // 3. ENQUADRAMENTO
+    } 
 
     if (enquadramento == TipoEnquadramento::CONTAGEM) {
         bits = enquadrarContagem(bits);
@@ -51,7 +43,6 @@ ResultadoTransmissao transmitirComDetalhes(
         bits = enquadrarEntrelacamento(bits);
     }
 
-    // Aplica paridade ou Hamming ao quadro ja enquadrado.
     if (controle == TipoControleErros::PARIDADE) {
         bits = adicionarParidadePar(bits);
     }
@@ -59,15 +50,7 @@ ResultadoTransmissao transmitirComDetalhes(
         bits = adicionarHamming(bits);
     }
 
-    // 4. GUARDA O TAMANHO ORIGINAL DO QUADRO
-
-    // Necessario para retirar os zeros acrescentados
-    // pela 8PSK e pela 32-QAM.
-
     const std::size_t tamanhoQuadro = bits.size();
-
-
-    // 5. PREENCHIMENTO DOS ULTIMOS SIMBOLOS
 
     if (modulacao == TipoModulacao::PSK8) {
         while (bits.size() % 3 != 0) {
@@ -79,9 +62,6 @@ ResultadoTransmissao transmitirComDetalhes(
             bits.push_back(0);
         }
     }
-
-
-    // 6. CODIFICACAO OU MODULACAO
 
     std::vector<double> sinal;
 
@@ -115,9 +95,6 @@ ResultadoTransmissao transmitirComDetalhes(
             break;
     }
 
-
-    // 7. CANAL DE COMUNICACAO
-
     std::vector<double> sinalRecebido =
         adicionarRuidoAWGN(
             sinal,
@@ -125,14 +102,7 @@ ResultadoTransmissao transmitirComDetalhes(
             desvioRuido
         );
 
-
-    // A partir daqui, qualquer erro na recepcao
-    // deve preservar os sinais desta transmissao.
-
     try {
-
-        // 8. DECODIFICACAO OU DEMODULACAO
-
         std::vector<int> bitsRecebidos;
 
         switch (modulacao) {
@@ -172,9 +142,6 @@ ResultadoTransmissao transmitirComDetalhes(
                 break;
         }
 
-
-        // 9. VERIFICA O TAMANHO RECEBIDO
-
         if (bitsRecebidos.size() < tamanhoQuadro) {
             throw std::runtime_error(
                 "Quadro incompleto: enviados " +
@@ -187,12 +154,8 @@ ResultadoTransmissao transmitirComDetalhes(
             );
         }
 
-        // Retira os zeros de preenchimento da
-        // 8PSK e da 32-QAM.
-
         bitsRecebidos.resize(tamanhoQuadro);
 
-        // Verifica ou corrige o quadro antes do desenquadramento.
         if (controle == TipoControleErros::PARIDADE) {
             if (!verificarParidadePar(bitsRecebidos)) {
                 throw std::runtime_error(
@@ -205,9 +168,6 @@ ResultadoTransmissao transmitirComDetalhes(
         else if (controle == TipoControleErros::HAMMING) {
             bitsRecebidos = removerHamming(bitsRecebidos);
         }
-
-
-        // 10. DESENQUADRAMENTO
 
         if (enquadramento == TipoEnquadramento::CONTAGEM) {
             bitsRecebidos =
@@ -226,9 +186,6 @@ ResultadoTransmissao transmitirComDetalhes(
                 desenquadrarEntrelacamento(bitsRecebidos);
         }
 
-
-        // 11. VERIFICACAO OU CORRECAO DE ERROS
-
         if (controle == TipoControleErros::CRC32) {
             if (!verificarCRC32(bitsRecebidos)) {
                 throw std::runtime_error(
@@ -236,7 +193,6 @@ ResultadoTransmissao transmitirComDetalhes(
                 );
             }
 
-            // Remove os 32 bits do CRC.
             bitsRecebidos.resize(
                 bitsRecebidos.size() - 32
             );
@@ -248,7 +204,6 @@ ResultadoTransmissao transmitirComDetalhes(
                 );
             }
 
-            // Remove os oito bits do checksum.
             bitsRecebidos.resize(
                 bitsRecebidos.size() - 8
             );
@@ -260,14 +215,10 @@ ResultadoTransmissao transmitirComDetalhes(
                 );
             }
 
-            // Remove os oito bits de paridade.
             bitsRecebidos.resize(
                 bitsRecebidos.size() - 8
             );
         }
-
-
-        // 12. APLICACAO RECEPTORA
 
         ResultadoTransmissao resultado;
 
@@ -285,9 +236,6 @@ ResultadoTransmissao transmitirComDetalhes(
     }
     catch (const std::exception& erro) {
 
-        // Preserva os sinais da tentativa atual
-        // mesmo quando a recepcao falha.
-
         throw ErroTransmissao(
             erro.what(),
             sinal,
@@ -295,7 +243,6 @@ ResultadoTransmissao transmitirComDetalhes(
         );
     }
 }
-
 
 std::string transmitirMensagem(
     const std::string& mensagem,
