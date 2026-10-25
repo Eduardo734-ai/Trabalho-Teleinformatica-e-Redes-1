@@ -1,3 +1,10 @@
+/* =========================================================================
+ * Ficheiro: Transmissao.hpp
+ * Descrição: Definições da interface de integração vertical do simulador.
+ *            Contém os enumeradores de configuração (Enquadramento, Controlo 
+ *            de Erros, Modulação) e as assinaturas das funções que orquestram
+ *            o envio da mensagem pela camada de enlace, física e canal AWGN.
+ * ========================================================================= */
 
 #ifndef TRANSMISSAO_HPP
 #define TRANSMISSAO_HPP
@@ -6,6 +13,12 @@
 #include <vector>
 #include <stdexcept>
 
+/* 
+ * Enumerações de Configuração
+ * ---------------------------
+ * Definem as técnicas e protocolos disponíveis para configurar a simulação.
+ * Estes valores são selecionados na Interface Gráfica ou definidos nos testes.
+ */
 enum class TipoEnquadramento {
     CONTAGEM,
     INSERCAO_BYTES,
@@ -32,17 +45,31 @@ enum class TipoModulacao {
     QAM32
 };
 
-// Informacoes produzidas por uma transmissao.
+/* 
+ * Estrutura: ResultadoTransmissao
+ * -------------------------------
+ * Agrupa os dados resultantes de uma transmissão completa.
+ * É utilizada principalmente pela Interface Gráfica (GTK) para obter
+ * a string decodificada e os dados necessários para desenhar os gráficos.
+ */
 struct ResultadoTransmissao {
     std::string mensagemRecebida;
 
-    // Sinal produzido pela modulacao.
+    // Sinal elétrico (V/W) original, antes de passar pelo canal.
     std::vector<double> sinalOriginal;
 
-    // Mesmo sinal depois da aplicacao do AWGN.
+    // Sinal elétrico degradado após a adição do ruído AWGN.
     std::vector<double> sinalRecebido;
 };
 
+/* 
+ * Classe: ErroTransmissao
+ * -----------------------
+ * Exceção personalizada lançada quando ocorre uma falha na receção 
+ * (ex: erro não corrigível pelo Hamming, CRC inválido).
+ * Guarda o estado dos sinais para que a interface possa desenhar os gráficos
+ * mesmo quando a transmissão falha e é interrompida.
+ */
 class ErroTransmissao : public std::runtime_error {
 public:
     std::vector<double> sinalOriginal;
@@ -58,7 +85,22 @@ public:
           sinalRecebido(recebido) {}
 };
 
-// Nova funcao: devolve a mensagem e os dois sinais.
+/* 
+ * Função: transmitirComDetalhes
+ * -----------------------------
+ * Simula a descida e subida na pilha de protocolos (Integração Vertical).
+ * 
+ * Parâmetros:
+ *   - mensagem: Texto legível originado na aplicação transmissora.
+ *   - enquadramento: Técnica de montagem do quadro na camada de enlace.
+ *   - controle: Mecanismo de deteção/correção de erro na camada de enlace.
+ *   - modulacao: Esquema de codificação banda-base ou portadora (Física).
+ *   - mediaRuido: Média da variável aleatória Gaussiana (AWGN).
+ *   - desvioRuido: Desvio-padrão (nível de degradação) do ruído AWGN.
+ * 
+ * Retorno:
+ *   - Objeto ResultadoTransmissao com a mensagem final e os sinais da simulação.
+ */
 ResultadoTransmissao transmitirComDetalhes(
     const std::string& mensagem,
     TipoEnquadramento enquadramento,
@@ -68,7 +110,14 @@ ResultadoTransmissao transmitirComDetalhes(
     double desvioRuido
 );
 
-// Funcao antiga: preservada para os testes existentes.
+/* 
+ * Função: transmitirMensagem
+ * --------------------------
+ * Função simplificada legada, utilizada primariamente pelas rotinas de 
+ * testes automatizados do ficheiro Simulador.cpp.
+ * Executa a mesma lógica da integração vertical, mas descarta os vetores 
+ * de sinal, devolvendo unicamente a string recebida.
+ */
 std::string transmitirMensagem(
     const std::string& mensagem,
     TipoEnquadramento enquadramento,
