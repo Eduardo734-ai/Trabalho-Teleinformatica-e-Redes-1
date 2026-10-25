@@ -1,25 +1,46 @@
-#include"Aplicacao.hpp"
+/* =========================================================================
+ * Ficheiro: Aplicacao.cpp
+ * Descrição: Implementação da camada de aplicação (Chat). Responsável por 
+ *            fazer a tradução entre a mensagem em texto (caracteres ASCII)
+ *            e o fluxo de bits (0s e 1s) exigido pelas camadas inferiores.
+ * ========================================================================= */
 
-std::vector<int> textoParaBits(const std::string &texto){
+#include "Aplicacao.hpp"
+
+/* 
+ * Função: textoParaBits
+ * ---------------------
+ * [Transmissor] Converte uma string (mensagem do utilizador) num vetor de inteiros 
+ * representando bits. Cada caractere ASCII é decomposto em 8 bits, lidos do 
+ * mais significativo (MSB) para o menos significativo (LSB).
+ */
+std::vector<int> textoParaBits(const std::string& texto) {
     std::vector<int> bits;
 
-    for(unsigned char caractere : texto){
-        for(int i=7;i>=0;i--){
+    for (unsigned char caractere : texto) {
+        for (int i = 7; i >= 0; i--) {
             bits.push_back((caractere >> i) & 1);
         }
     }
     return bits;
 }
 
-std::string bitsParaTexto(const std::vector<int> &bits){
+/* 
+ * Função: bitsParaTexto
+ * ---------------------
+ * [Recetor] Realiza a operação inversa. Agrupa o fluxo de bits validado pelas 
+ * camadas físicas e de enlace de 8 em 8, reconstruindo os caracteres ASCII 
+ * originais para exibir a mensagem na interface.
+ */
+std::string bitsParaTexto(const std::vector<int>& bits) {
     std::string texto;
 
-    for(size_t i=0;i+7<bits.size();i+=8){
+    for (size_t i = 0; i + 7 < bits.size(); i += 8) {
         unsigned char caractere = 0;
-        for(int j=0;j<8;j++){
-            caractere = (caractere << 1) | bits[i+j];
+        for (int j = 0; j < 8; j++) {
+            caractere = (caractere << 1) | bits[i + j];
         }
-        texto+=caractere;
+        texto += caractere;
     }
     return texto;
 }
