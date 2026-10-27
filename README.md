@@ -492,3 +492,13 @@ A versão final do projeto contém apenas os arquivos necessários à compilaç�
 Este projeto foi desenvolvido como trabalho acadêmico da disciplina de **Teleinformática e Redes 1**, da **Universidade de Brasília (UnB)**.
 
 Seu propósito é demonstrar, por meio de implementações próprias, o funcionamento de diferentes técnicas de transmissão de dados, enquadramento, modulação e controle de erros estudadas na disciplina.
+
+## 18. Integrantes e contribuidores
+
+O projeto é desenvolvido por um grupo de três integrantes. Preencha os dados abaixo com as informações que cada pessoa deseja divulgar publicamente no repositório.
+
+| Integrante | Nome completo | E-mail | Perfil do GitHub |
+| --- | --- | --- | --- |
+| 1 | Carlos Eduardo de Oliveira Cardoso | carloseduardo220805@gmail.com | [@Eduardo734-ai](https://github.com/Eduardo734-ai) |
+| 2 | Felipe Maximiano Cotrim | felipefeupudo@gmail.com| [@Felpera935](https://github.com/Felpera935) |
+| 3 | Luiz Augusto de Holanda Azevedo | 241024277@aluno.unb.br | [@Luizholand4](https://github.com/luisholand4) |
