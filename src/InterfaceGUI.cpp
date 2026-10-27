@@ -10,10 +10,9 @@
 #include "Transmissao.hpp"
 #include "Aplicacao.hpp"
 
-#include <cerrno>
 #include <cmath>
-#include <cstdlib>
 #include <exception>
+#include <locale>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -37,31 +36,60 @@ struct ComponentesGUI {
     GtkWidget* graficoRecebido;
 
     ResultadoTransmissao ultimaTransmissao;
+
+    // Sinais banda-base (NRZ, Manchester, Bipolar) são desenhados em degraus;
+    // sinais com portadora são desenhados como curva contínua.
+    bool sinalEmDegraus = true;
 };
 
-/* 
+/*
  * Função: lerNumero
  * -----------------
- * Lê o texto de um campo de entrada GTK e converte-o de forma segura para um 
- * valor numérico de vírgula flutuante (double).
+ * Lê o texto de um campo de entrada GTK e converte-o para double.
+ * Aceita tanto vírgula quanto ponto como separador decimal ("0,5" ou "0.5").
+ * A conversão usa a localidade "C" de propósito: o gtk_init() ativa o idioma
+ * do sistema, e num Linux em português o strtod() só aceitaria vírgula.
  */
 static bool lerNumero(GtkWidget* entrada, double& valor) {
-    const char* texto = gtk_entry_get_text(GTK_ENTRY(entrada));
+    std::string texto = gtk_entry_get_text(GTK_ENTRY(entrada));
+    std::replace(texto.begin(), texto.end(), ',', '.');
 
-    if (texto[0] == '\0') {
+    std::istringstream leitor(texto);
+    leitor.imbue(std::locale::classic());
+    leitor >> valor;
+
+    if (leitor.fail() || !std::isfinite(valor)) {
         return false;
     }
 
-    char* fim = nullptr;
-    errno = 0;
+    // Válido apenas se não sobrou nada além de espaços depois do número
+    char resto;
+    return !(leitor >> resto);
+}
 
-    valor = std::strtod(texto, &fim);
+/*
+ * Função: textoParaExibicao
+ * -------------------------
+ * Prepara a mensagem recebida para ser mostrada num GtkLabel. Com ruído, o
+ * receptor pode reconstruir bytes de controle (inclusive o nulo '\0', que
+ * cortaria o texto do rótulo) ou sequências UTF-8 inválidas. Esses bytes
+ * são trocados pelo caractere de substituição "�".
+ */
+static std::string textoParaExibicao(const std::string& texto) {
+    std::string seguro;
 
-    // Valida se a conversão foi completa e se o número é finito
-    return errno == 0 &&
-           fim != texto &&
-           *fim == '\0' &&
-           std::isfinite(valor);
+    for (unsigned char caractere : texto) {
+        if (caractere < 0x20 || caractere == 0x7F) {
+            seguro += "\xEF\xBF\xBD"; // "�" (U+FFFD)
+        } else {
+            seguro += static_cast<char>(caractere);
+        }
+    }
+
+    gchar* valido = g_utf8_make_valid(seguro.c_str(), static_cast<gssize>(seguro.size()));
+    std::string resultado(valido);
+    g_free(valido);
+    return resultado;
 }
 
 /* 
@@ -84,66 +112,95 @@ static std::string formatarBits(const std::vector<int>& bits) {
     return saida.str();
 }
 
-/* 
- * Função: desenharSinal (Callback)
- * --------------------------------
- * Responsável por renderizar os gráficos dos sinais (tensão/potência) na interface 
- * gráfica utilizando a biblioteca Cairo 2D.
+/*
+ * Função: desenharSinal
+ * ---------------------
+ * Renderiza um sinal elétrico (em volts) numa área de desenho usando Cairo.
+ * Cada amostra ocupa um intervalo de mesma largura no eixo do tempo.
+ *   - emDegraus = true: o nível de cada amostra é mantido até a próxima
+ *     (forma correta para NRZ, Manchester e Bipolar, que têm 1 ou 2 amostras
+ *     por bit e ficariam parecendo triângulos se os pontos fossem ligados).
+ *   - emDegraus = false: as amostras são ligadas por retas (portadoras).
  */
-static gboolean desenharSinal(
-    GtkWidget* widget,
-    cairo_t* cr,
-    gpointer dados
-) {
-    auto* sinal = static_cast<std::vector<double>*>(dados);
+static void desenharSinal(GtkWidget* widget, cairo_t* cr,
+                          const std::vector<double>& sinal, bool emDegraus) {
+    const int largura = gtk_widget_get_allocated_width(widget);
+    const int altura = gtk_widget_get_allocated_height(widget);
 
-    int largura = gtk_widget_get_allocated_width(widget);
-    int altura = gtk_widget_get_allocated_height(widget);
-
-    // Define o fundo branco
+    // Fundo branco
     cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
     cairo_paint(cr);
 
-    if (sinal->empty() || largura <= 0 || altura <= 0) {
-        return FALSE;
+    if (sinal.empty() || largura <= 0 || altura <= 0) {
+        return;
     }
 
-    const double margem = 15.0;
+    const double margemEsquerda = 55.0; // espaço para a escala em volts
+    const double margem = 12.0;
     const double centroY = altura / 2.0;
-    const double escalaX = (largura - 2.0 * margem) / 
-                           static_cast<double>(sinal->size() > 1 ? sinal->size() - 1 : 1);
+    const double escalaX = (largura - margemEsquerda - margem) / static_cast<double>(sinal.size());
 
-    // Calcula a amplitude máxima para normalizar o eixo Y
+    // Amplitude máxima usada para normalizar o eixo vertical
     double amplitudeMaxima = 1.0;
-    for (double amostra : *sinal) {
+    for (double amostra : sinal) {
         amplitudeMaxima = std::max(amplitudeMaxima, std::abs(amostra));
     }
-
     const double escalaY = (altura / 2.0 - margem) / amplitudeMaxima;
 
-    // Desenha o eixo horizontal central (linha do zero)
+    // Eixo do zero e escala em volts (+A, 0, -A)
     cairo_set_source_rgb(cr, 0.75, 0.75, 0.75);
     cairo_set_line_width(cr, 1.0);
-    cairo_move_to(cr, 0.0, centroY);
-    cairo_line_to(cr, largura, centroY);
+    cairo_move_to(cr, margemEsquerda, centroY);
+    cairo_line_to(cr, largura - margem, centroY);
     cairo_stroke(cr);
 
-    // Desenha a forma de onda do sinal
+    cairo_set_source_rgb(cr, 0.35, 0.35, 0.35);
+    cairo_set_font_size(cr, 11.0);
+    std::ostringstream topo, base;
+    topo.imbue(std::locale::classic());
+    base.imbue(std::locale::classic());
+    topo.precision(2);
+    base.precision(2);
+    topo << "+" << amplitudeMaxima << " V";
+    base << "-" << amplitudeMaxima << " V";
+    cairo_move_to(cr, 4.0, margem + 4.0);
+    cairo_show_text(cr, topo.str().c_str());
+    cairo_move_to(cr, 4.0, centroY + 4.0);
+    cairo_show_text(cr, "0 V");
+    cairo_move_to(cr, 4.0, altura - margem + 4.0);
+    cairo_show_text(cr, base.str().c_str());
+
+    // Forma de onda
     cairo_set_source_rgb(cr, 0.10, 0.40, 0.80);
     cairo_set_line_width(cr, 1.5);
 
-    for (std::size_t i = 0; i < sinal->size(); ++i) {
-        double x = margem + i * escalaX;
-        double y = centroY - (*sinal)[i] * escalaY;
+    for (std::size_t i = 0; i < sinal.size(); ++i) {
+        const double x = margemEsquerda + static_cast<double>(i) * escalaX;
+        const double y = centroY - sinal[i] * escalaY;
 
         if (i == 0) {
             cairo_move_to(cr, x, y);
         } else {
             cairo_line_to(cr, x, y);
         }
+        if (emDegraus) {
+            cairo_line_to(cr, x + escalaX, y); // mantém o nível até a próxima amostra
+        }
     }
 
     cairo_stroke(cr);
+}
+
+/* Callbacks de desenho: cada área de desenho mostra um dos sinais guardados. */
+static gboolean aoDesenharSinalOriginal(GtkWidget* widget, cairo_t* cr, gpointer dados) {
+    auto* gui = static_cast<ComponentesGUI*>(dados);
+    desenharSinal(widget, cr, gui->ultimaTransmissao.sinalOriginal, gui->sinalEmDegraus);
+    return FALSE;
+}
+
+static gboolean aoDesenharSinalRecebido(GtkWidget* widget, cairo_t* cr, gpointer dados) {
+    auto* gui = static_cast<ComponentesGUI*>(dados);
+    desenharSinal(widget, cr, gui->ultimaTransmissao.sinalRecebido, gui->sinalEmDegraus);
     return FALSE;
 }
 
@@ -208,6 +265,10 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
     TipoEnquadramento enquadramento = enquadramentos[indiceEnquadramento];
     TipoControleErros controle = controles[indiceControle];
 
+    gui->sinalEmDegraus = (modulacao == TipoModulacao::NRZ_POLAR ||
+                           modulacao == TipoModulacao::MANCHESTER ||
+                           modulacao == TipoModulacao::BIPOLAR);
+
     try {
         // Invoca a simulação da transmissão
         gui->ultimaTransmissao = transmitirComDetalhes(
@@ -227,7 +288,7 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
         std::string resultado =
             "Mensagem enviada: " + std::string(texto) +
             "\nBits enviados: " + formatarBits(bitsEnviados) +
-            "\n\nMensagem recebida: " + recebida +
+            "\n\nMensagem recebida: " + textoParaExibicao(recebida) +
             "\nBits recebidos: " + formatarBits(bitsRecebidos);
 
         if (recebida == texto) {
@@ -251,6 +312,12 @@ static void aoClicarTransmitir(GtkWidget*, gpointer dados) {
         gtk_label_set_text(GTK_LABEL(gui->resultado), resultado.c_str());
     }
     catch (const std::exception& erro) {
+        // Falha antes de gerar o sinal (ex.: mensagem grande demais para o quadro):
+        // limpa os gráficos para não mostrar o sinal da transmissão anterior.
+        gui->ultimaTransmissao = ResultadoTransmissao{};
+        gtk_widget_queue_draw(gui->graficoOriginal);
+        gtk_widget_queue_draw(gui->graficoRecebido);
+
         std::string resultado = "Erro na transmissao: " + std::string(erro.what());
         gtk_label_set_text(GTK_LABEL(gui->resultado), resultado.c_str());
     }
@@ -381,8 +448,8 @@ void iniciarInterfaceGrafica(int argc, char* argv[]) {
     gtk_widget_set_size_request(gui->graficoRecebido, -1, 130);
     gtk_box_pack_start(GTK_BOX(caixa), gui->graficoRecebido, FALSE, FALSE, 0);
 
-    g_signal_connect(gui->graficoOriginal, "draw", G_CALLBACK(desenharSinal), &gui->ultimaTransmissao.sinalOriginal);
-    g_signal_connect(gui->graficoRecebido, "draw", G_CALLBACK(desenharSinal), &gui->ultimaTransmissao.sinalRecebido);
+    g_signal_connect(gui->graficoOriginal, "draw", G_CALLBACK(aoDesenharSinalOriginal), gui);
+    g_signal_connect(gui->graficoRecebido, "draw", G_CALLBACK(aoDesenharSinalRecebido), gui);
 
     // Renderiza a janela
     gtk_widget_show_all(janela);

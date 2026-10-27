@@ -48,7 +48,7 @@ ResultadoTransmissao transmitirComDetalhes(
 
     // [TRANSMISSOR]: Camada de Enlace - Controlo de Erros (Bloco/FEC)
     if (controle == TipoControleErros::PARIDADE) bits = adicionarParidadePar(bits);
-    else if (controle == TipoControleErros::HAMMING) bits = adicionarHamming(bits);
+    else if (controle == TipoControleErros::HAMMING) bits = codificarHamming(bits);
 
     const std::size_t tamanhoQuadro = bits.size();
 
@@ -101,7 +101,7 @@ ResultadoTransmissao transmitirComDetalhes(
             if (!verificarParidadePar(bitsRecebidos)) throw std::runtime_error("Paridade par detectou erro na transmissao");
             bitsRecebidos.pop_back();
         } else if (controle == TipoControleErros::HAMMING) {
-            bitsRecebidos = removerHamming(bitsRecebidos);
+            bitsRecebidos = decodificarHamming(bitsRecebidos);
         }
 
         // [RECETOR]: Camada de Enlace - Desenquadramento
@@ -133,25 +133,4 @@ ResultadoTransmissao transmitirComDetalhes(
     } catch (const std::exception& erro) {
         throw ErroTransmissao(erro.what(), sinal, sinalRecebido);
     }
-}
-
-/* 
- * Função: transmitirMensagem
- * --------------------------
- * Função de conveniência utilizada maioritariamente pelas rotinas de teste (Simulador.cpp).
- * Executa a transmissão completa e retorna apenas a string final decodificada,
- * ignorando os vetores de sinal elétrico.
- */
-std::string transmitirMensagem(
-    const std::string& mensagem,
-    TipoEnquadramento enquadramento,
-    TipoControleErros controle,
-    TipoModulacao modulacao,
-    double mediaRuido,
-    double desvioRuido
-) {
-    ResultadoTransmissao resultado = transmitirComDetalhes(
-        mensagem, enquadramento, controle, modulacao, mediaRuido, desvioRuido
-    );
-    return resultado.mensagemRecebida;
 }

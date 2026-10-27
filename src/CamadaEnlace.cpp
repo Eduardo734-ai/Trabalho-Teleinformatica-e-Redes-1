@@ -211,14 +211,14 @@ std::vector<int> desenquadrarInsercaoBits(const std::vector<int>& quadro) {
  */
 std::vector<int> adicionarParidadePar(const std::vector<int>& bits) {
     std::vector<int> resultado = bits;
-    int quantidadedeUns = 0;
+    int quantidadeDeUns = 0;
 
     for (int bit : bits) {
         if (bit != 0 && bit != 1) throw std::invalid_argument("Os dados devem conter apenas bits 0 ou 1");
-        if (bit == 1) quantidadedeUns++;
+        if (bit == 1) quantidadeDeUns++;
     }
-    
-    resultado.push_back(quantidadedeUns % 2);
+
+    resultado.push_back(quantidadeDeUns % 2);
     return resultado;
 }
 
@@ -231,21 +231,21 @@ std::vector<int> adicionarParidadePar(const std::vector<int>& bits) {
 bool verificarParidadePar(const std::vector<int>& bits) {
     if (bits.empty()) return false;
 
-    int quantidadedeUns = 0;
+    int quantidadeDeUns = 0;
     for (int bit : bits) {
         if (bit != 0 && bit != 1) return false;
-        if (bit == 1) quantidadedeUns++;
+        if (bit == 1) quantidadeDeUns++;
     }
-    return quantidadedeUns % 2 == 0;
+    return quantidadeDeUns % 2 == 0;
 }
 
-/* 
- * Função: calcularSomaChacksum
+/*
+ * Função: calcularSomaChecksum
  * ----------------------------
- * Controlo de Erro: Algoritmo base para Checksum. 
+ * Controlo de Erro: Algoritmo base para Checksum.
  * Soma todos os bytes agrupando-os de 8 em 8 bits e garantindo o tratamento de "vai um".
  */
-static int calcularSomaChacksum(const std::vector<int>& bits) {
+static int calcularSomaChecksum(const std::vector<int>& bits) {
     int soma = 0;
 
     for (size_t i = 0; i < bits.size(); i += 8) {
@@ -261,10 +261,16 @@ static int calcularSomaChacksum(const std::vector<int>& bits) {
     return soma;
 }
 
+/*
+ * Função: adicionarChecksum
+ * -------------------------
+ * Transmissor: calcula a soma em complemento de um dos bytes e acrescenta
+ * o complemento dessa soma (8 bits) ao final dos dados.
+ */
 std::vector<int> adicionarChecksum(const std::vector<int>& bits) {
     if (bits.size() % 8 != 0) throw std::invalid_argument("Os dados devem conter bytes completos");
 
-    int soma = calcularSomaChacksum(bits);
+    int soma = calcularSomaChecksum(bits);
     int checksum = (~soma) & 255;
     std::vector<int> resultado = bits;
 
@@ -272,21 +278,29 @@ std::vector<int> adicionarChecksum(const std::vector<int>& bits) {
     return resultado;
 }
 
+/*
+ * Função: verificarChecksum
+ * -------------------------
+ * Receptor: soma todos os bytes, incluindo o checksum recebido. Se não houve
+ * erro, a soma em complemento de um resulta em 11111111 (complemento = 0).
+ */
 bool verificarChecksum(const std::vector<int>& bits) {
     if (bits.size() < 8 || bits.size() % 8 != 0) return false;
     try {
-        int soma = calcularSomaChacksum(bits);
+        int soma = calcularSomaChecksum(bits);
         return ((~soma) & 255) == 0;
     } catch (const std::invalid_argument&) {
         return false;
     }
 }
 
-/* 
+/*
  * Função: calcularCRC32IEEE
  * -------------------------
  * Controlo de Erro: CRC-32.
  * Implementa a lógica polinomial do gerador CRC-32 (IEEE 802).
+ * Usa a forma refletida do polinômio 0x04C11DB7 (0xEDB88320), com valor
+ * inicial e XOR final 0xFFFFFFFF. CRC-32("123456789") = 0xCBF43926.
  */
 static unsigned int calcularCRC32IEEE(const std::vector<int>& bits) {
     if (bits.size() % 8 != 0) throw std::invalid_argument("CRC-32 IEEE exige bytes completos");
@@ -307,6 +321,11 @@ static unsigned int calcularCRC32IEEE(const std::vector<int>& bits) {
     return crc ^ 0xFFFFFFFFu;
 }
 
+/*
+ * Função: adicionarCRC32
+ * ----------------------
+ * Transmissor: anexa os 32 bits do CRC (do mais para o menos significativo).
+ */
 std::vector<int> adicionarCRC32(const std::vector<int>& bits) {
     unsigned int crc = calcularCRC32IEEE(bits);
     std::vector<int> mensagem = bits;
@@ -315,6 +334,11 @@ std::vector<int> adicionarCRC32(const std::vector<int>& bits) {
     return mensagem;
 }
 
+/*
+ * Função: verificarCRC32
+ * ----------------------
+ * Receptor: recalcula o CRC dos dados e compara com os 32 bits recebidos.
+ */
 bool verificarCRC32(const std::vector<int>& quadro) {
     if (quadro.size() < 32 || quadro.size() % 8 != 0) return false;
     for (int bit : quadro) {
@@ -405,18 +429,12 @@ std::vector<int> decodificarHamming(const std::vector<int>& codigo) {
     return dados;
 }
 
-std::vector<int> adicionarHamming(const std::vector<int>& bits) {
-    return bits.empty() ? std::vector<int>{} : codificarHamming(bits);
-}
-
-std::vector<int> removerHamming(const std::vector<int>& codigo) {
-    return codigo.empty() ? std::vector<int>{} : decodificarHamming(codigo);
-}
-
-/* 
- * Funções de Paridade de Colunas e Entrelaçamento
- * -----------------------------------------------
- * Implementam redundância secundária e esquemas de cruzamento de matriz para o enlace.
+/*
+ * Função: adicionarParidadeColunas
+ * --------------------------------
+ * Organiza os dados em linhas de 8 bits (um byte por linha) e calcula, por XOR,
+ * um bit de paridade par para cada uma das 8 colunas. Os 8 bits de paridade
+ * são anexados ao final dos dados.
  */
 std::vector<int> adicionarParidadeColunas(const std::vector<int>& bits) {
     if (bits.size() % 8 != 0) throw std::invalid_argument("A mensagem deve conter bytes completos");
@@ -433,6 +451,11 @@ std::vector<int> adicionarParidadeColunas(const std::vector<int>& bits) {
     return resultado;
 }
 
+/*
+ * Função: verificarParidadeColunas
+ * --------------------------------
+ * Receptor: o XOR de cada coluna, incluindo a linha de paridade, deve ser zero.
+ */
 bool verificarParidadeColunas(const std::vector<int>& quadro) {
     if (quadro.size() < 8 || quadro.size() % 8 != 0) return false;
     std::vector<int> paridade(8, 0);
@@ -446,8 +469,15 @@ bool verificarParidadeColunas(const std::vector<int>& quadro) {
     return true;
 }
 
+/*
+ * Função: enquadrarEntrelacamento
+ * -------------------------------
+ * Escreve os dados numa matriz de 8 colunas (um byte por linha) e transmite
+ * lendo coluna por coluna. Assim, bits vizinhos no canal pertencem a bytes
+ * diferentes, o que espalha erros em rajada.
+ */
 std::vector<int> enquadrarEntrelacamento(const std::vector<int>& bits) {
-    if (bits.size() % 8 != 0) throw std::invalid_argument("O entelacamento exige bytes completos");
+    if (bits.size() % 8 != 0) throw std::invalid_argument("O entrelacamento exige bytes completos");
 
     std::vector<int> quadro;
     const std::size_t quantidadeBytes = bits.size() / 8;
@@ -460,6 +490,11 @@ std::vector<int> enquadrarEntrelacamento(const std::vector<int>& bits) {
     return quadro;
 }
 
+/*
+ * Função: desenquadrarEntrelacamento
+ * ----------------------------------
+ * Receptor: operação inversa, devolve cada bit à sua linha e coluna originais.
+ */
 std::vector<int> desenquadrarEntrelacamento(const std::vector<int>& quadro) {
     if (quadro.size() % 8 != 0) throw std::invalid_argument("Quadro entrelacado incompleto");
 

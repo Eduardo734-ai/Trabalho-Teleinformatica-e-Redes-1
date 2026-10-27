@@ -357,17 +357,21 @@ O usuário pode:
 * Selecionar o método de enquadramento.
 * Selecionar o mecanismo de controle de erros.
 * Selecionar a codificação ou modulação.
-* Configurar a média e o desvio-padrão do ruído.
+* Configurar a média e o desvio-padrão do ruído (aceita vírgula ou ponto como separador decimal, por exemplo `0,5` ou `0.5`).
 * Executar a transmissão.
 * Visualizar a mensagem recebida.
 * Comparar graficamente o sinal original com o sinal após o ruído.
 
 Quando ocorre uma falha na recepção, o simulador apresenta a mensagem de erro correspondente e preserva os sinais da tentativa, permitindo observar o resultado da transmissão mesmo quando os dados não podem ser recuperados corretamente.
 
+Os sinais banda-base (NRZ-Polar, Manchester e Bipolar) são desenhados em degraus, mantendo o nível de tensão durante todo o intervalo de cada amostra. Os sinais com portadora são desenhados como curvas contínuas. A escala vertical dos gráficos é indicada em volts.
+
+Se o ruído corromper a mensagem a ponto de gerar caracteres de controle ou bytes que não formam texto válido, esses caracteres aparecem como `�` na mensagem recebida.
+
 ## 11. Estrutura do projeto
 
 ```text
-simulador-tr1/
+Trabalho-Teleinformatica-e-Redes-1/
 ├── CMakeLists.txt
 ├── README.md
 ├── .gitignore
@@ -411,13 +415,13 @@ sudo apt install build-essential cmake pkg-config libgtk-3-dev
 Clone o repositório:
 
 ```bash
-git clone https://github.com/Eduardo734-ai/simulador-tr1.git
+git clone https://github.com/Eduardo734-ai/Trabalho-Teleinformatica-e-Redes-1.git
 ```
 
 Entre na pasta do projeto:
 
 ```bash
-cd simulador-tr1
+cd Trabalho-Teleinformatica-e-Redes-1
 ```
 
 Configure a compilação com CMake:
@@ -495,7 +499,7 @@ Seu propósito é demonstrar, por meio de implementações próprias, o funciona
 
 ## 18. Integrantes e contribuidores
 
-O projeto é desenvolvido por um grupo de três integrantes. Preencha os dados abaixo com as informações que cada pessoa deseja divulgar publicamente no repositório.
+O projeto é desenvolvido por um grupo de três integrantes.
 
 | Integrante | Nome completo | E-mail | Perfil do GitHub |
 | --- | --- | --- | --- |

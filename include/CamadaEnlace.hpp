@@ -45,7 +45,7 @@ std::vector<int> desenquadrarEntrelacamento(const std::vector<int>& quadro);
 std::vector<int> adicionarParidadePar(const std::vector<int>& bits);
 bool verificarParidadePar(const std::vector<int>& bits);
 
-// Paridade por Colunas (Bidimensional)
+// Paridade por Colunas: um bit de paridade para cada posição de bit dos bytes (8 colunas)
 std::vector<int> adicionarParidadeColunas(const std::vector<int>& bits);
 bool verificarParidadeColunas(const std::vector<int>& quadro);
 
@@ -60,7 +60,5 @@ bool verificarCRC32(const std::vector<int>& quadro);
 // Código de Hamming (FEC): Adiciona paridades cruzadas para correção de falhas simples
 std::vector<int> codificarHamming(const std::vector<int>& bits);
 std::vector<int> decodificarHamming(const std::vector<int>& codigo);
-std::vector<int> adicionarHamming(const std::vector<int>& bits);
-std::vector<int> removerHamming(const std::vector<int>& codigo);
 
 #endif

@@ -17,7 +17,7 @@
  * Enumerações de Configuração
  * ---------------------------
  * Definem as técnicas e protocolos disponíveis para configurar a simulação.
- * Estes valores são selecionados na Interface Gráfica ou definidos nos testes.
+ * Estes valores são selecionados na Interface Gráfica.
  */
 enum class TipoEnquadramento {
     CONTAGEM,
@@ -102,23 +102,6 @@ public:
  *   - Objeto ResultadoTransmissao com a mensagem final e os sinais da simulação.
  */
 ResultadoTransmissao transmitirComDetalhes(
-    const std::string& mensagem,
-    TipoEnquadramento enquadramento,
-    TipoControleErros controle,
-    TipoModulacao modulacao,
-    double mediaRuido,
-    double desvioRuido
-);
-
-/* 
- * Função: transmitirMensagem
- * --------------------------
- * Função simplificada legada, utilizada primariamente pelas rotinas de 
- * testes automatizados do ficheiro Simulador.cpp.
- * Executa a mesma lógica da integração vertical, mas descarta os vetores 
- * de sinal, devolvendo unicamente a string recebida.
- */
-std::string transmitirMensagem(
     const std::string& mensagem,
     TipoEnquadramento enquadramento,
     TipoControleErros controle,

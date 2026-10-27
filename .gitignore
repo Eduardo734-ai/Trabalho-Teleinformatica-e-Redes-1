@@ -79,5 +79,5 @@ build/
 .vscode/
 
 # Arquivos temporarios do sistema
-*~src/Simulador.cpp.backup
+*~
 src/Simulador.cpp.backup
