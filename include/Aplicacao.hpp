@@ -1,7 +1,7 @@
 /* =========================================================================
- * Ficheiro: Aplicacao.hpp
- * Descrição: Declarações da camada de aplicação. Contém as funções 
- *            responsáveis pela conversão da mensagem de texto (chat) 
+ * Arquivo: Aplicacao.hpp
+ * Descrição: Declarações da camada de aplicação. Contém as funções
+ *            responsáveis pela conversão da mensagem de texto (chat)
  *            para o fluxo de bits e vice-versa.
  * ========================================================================= */
 
@@ -11,15 +11,15 @@
 #include <string>
 #include <vector>
 
-/* 
+/*
  * Função: textoParaBits
  * ---------------------
- * Converte a string digitada pelo utilizador num vetor de bits, 
- * mapeando cada caractere para o seu valor binário de 8 bits (ASCII).
+ * Converte a string digitada pelo usuário num vetor de bits,
+ * mapeando cada caractere (byte) para os seus 8 bits (tabela ASCII).
  */
 std::vector<int> textoParaBits(const std::string& texto);
 
-/* 
+/*
  * Função: bitsParaTexto
  * ---------------------
  * Converte o fluxo de bits recebido de volta para uma string legível,
